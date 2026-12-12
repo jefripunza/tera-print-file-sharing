@@ -34,5 +34,24 @@ export default defineConfigWithVueTs(
 
   ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
 
+  {
+    name: 'app/enforce-import-alias',
+    files: ['src/**/*.{vue,ts,mts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['./*', '../*'],
+              message:
+                'Wajib menggunakan import alias "@/" (contoh: "@/components/...") daripada path relatif.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   skipFormatting,
 )

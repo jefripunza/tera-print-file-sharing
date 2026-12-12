@@ -1,47 +1,129 @@
 # Panduan Agen AI — `tera-print-file-sharing`
 
-Dokumen ini menjadi panduan utama bagi AI coding agent agar cepat memahami struktur, stack teknologi, perintah, serta konvensi proyek `tera-print-file-sharing`.
+Dokumen ini menjadi panduan utama bagi AI coding agent agar cepat memahami arsitektur, batasan desain, aturan eksekusi (`PLAN.md`), aturan auto-commit, palet warna, perintah, serta konvensi proyek `tera-print-file-sharing`.
 
-## 1. Ringkasan Proyek
+---
+
+## 1. Aturan Eksekusi Wajib (`PLAN.md`) & Auto-Commit
+
+> **KRITIS — BACA SEBELUM MENGUBAH KODE ATAU MELAKUKAN COMMIT:**
+>
+> - **DILARANG mengedit kode aplikasi project secara langsung** saat pengguna meminta pembuatan fitur, perubahan arsitektur, atau implementasi baru.
+> - Semua rencana perubahan **WAJIB** disusun dan ditulis ke dalam file `PLAN.md` terlebih dahulu di root proyek mengikuti workflow [.agents/workflows/create-plan.md](.agents/workflows/create-plan.md).
+> - Eksekusi pengerjaan ke kode project **HANYA BOLEH dilakukan** apabila pengguna mengirimkan perintah yang **100% identik (persis sama, termasuk huruf besar dan kecil)**:
+>
+>   `kerjakan PLAN.md`
+>
+> - Jika pengguna menuliskan variasi lain (misalnya `kerjakan plan.md`, `lanjut kerjakan PLAN.md`, `eksekusi`, atau `ok`), **jangan langsung mengedit kode project** — konfirmasi kepada pengguna agar mengetik tepat `kerjakan PLAN.md`.
+> - **LARANGAN AUTO-COMMIT**:
+>   - **DILARANG melakukan `git commit` (auto-commit)** saat sedang membuat/merevisi `PLAN.md`, saat sedang merevisi `AGENTS.md`/`.agents/`, atau saat tugas di `PLAN.md` masih berjalan.
+>   - **Auto-commit hanya boleh dilakukan ketika seluruh item di `PLAN.md` sudah selesai 100% dikerjakan** dan seluruh verifikasi lulus (jangan `git push` kecuali diminta).
+> - Pengecualian edit tanpa `PLAN.md` hanya berlaku bila pengguna secara eksplisit meminta revisi dokumen panduan/perencanaan (`AGENTS.md`, `PLAN.md`, `.agents/`) atau tanya-jawab baca-saja (tetap tanpa auto-commit).
+
+---
+
+## 2. Ringkasan Proyek & Batasan Arsitektur
 
 - **Nama proyek**: `tera-print-file-sharing`
-- **Status saat ini**: Tahap awal (inisialisasi backend Go + template frontend Vue 3).
-- **Arsitektur**:
-  - **Backend (Root `/`)**: Go (`go 1.27.3`) menggunakan framework **Fiber v3** (`github.com/gofiber/fiber/v3`).
-  - **Frontend (`tera-print/`)**: **Vue 3** + **TypeScript** + **Vite**, dengan state management **Pinia** dan routing **Vue Router**.
+- **Lingkup & Tujuan**: Aplikasi file sharing lokal dengan backend Go dan frontend Vue 3 yang dibundle ke dalam satu binary Go.
+- **Arsitektur Wajib**:
+  - **Frontend (`tera-print/src/`) WAJIB MVC / MCV (Model–View–Controller)** (`.agents/rules/frontend-mvc.md`):
+    - **Model**: `src/types/` (tipe/entitas) dan `src/stores/` (state Pinia).
+    - **View**: `src/views/` dan `src/components/` (komponen UI murni tanpa logika bisnis/fetch langsung).
+    - **Controller**: `src/controllers/` (atau `src/composables/`) dan `src/services/` (orkestrasi aksi pengguna, validasi, panggilan API, serta pembaruan Model).
+  - **Backend (Go) WAJIB S.O.L.I.D** (`.agents/rules/backend-solid.md`):
+    - Pisahkan tanggung jawab per package/struct (**SRP**), perluas perilaku lewat interface (**OCP**), jaga kontrak antar implementasi (**LSP**), gunakan interface kecil yang spesifik (**ISP**), dan terapkan dependency injection lewat constructor (**DIP**).
+- **Tanpa Database & Tanpa Login**:
+  - Aplikasi ini **TIDAK menggunakan database** (tidak ada SQL/NoSQL) dan **TIDAK memiliki sistem login/autentikasi/akun pengguna**.
+  - AI **dilarang** menambahkan database atau fitur login/auth kecuali diminta secara eksplisit di masa depan.
+- **CORS Terbuka Penuh (Lokal)**:
+  - Karena aplikasi berjalan di jaringan lokal, **CORS origin dibuka untuk semua (`*`)** di backend Fiber v3 (mengizinkan seluruh origin, method, dan header yang diperlukan).
+- **Upload File Besar (Puluhan GB & Anti-Timeout)**:
+  - Upload file **WAJIB mendukung ukuran hingga puluhan GB** dan **harus lolos tanpa terkena timeout**.
+  - Backend Go Fiber v3 harus menghindari buffering seluruh request body di RAM (gunakan streaming langsung ke disk / chunked upload, `StreamRequestBody`, `BodyLimit` yang memadai/tanpa batas ketat yang memutus file puluhan GB, serta `ReadTimeout` / `WriteTimeout` / `IdleTimeout` yang aman untuk transfer berdurasi lama).
+  - Frontend harus mengirim file besar tanpa timeout request yang memutus proses upload puluhan GB.
+- **Embed Frontend `dist/` ke Binary Go**:
+  - Hasil build frontend (`tera-print/dist/`) di-embed langsung ke dalam binary Go melalui [tera-print/embed.go](tera-print/embed.go) (`package web`, `//go:embed all:dist`, `var Dist embed.FS`).
+  - Dari Go root, package tersebut diimpor sebagai `web "tera-print-file-sharing/tera-print"` untuk menyajikan aset frontend `web.Dist` bersama endpoint API.
+  - **Syarat build**: Sebelum menjalankan `go build ./...` atau `go run .`, direktori `tera-print/dist/` **wajib sudah terbentuk** (jalankan `npm run build` di `tera-print/` terlebih dahulu).
+- **Integrasi Development**:
+  - Backend Go Fiber v3 (`github.com/gofiber/fiber/v3`) berjalan di `:8080`.
+  - Frontend Vite dev server (`:5173`) mem-proxy `/api/*` ke `http://localhost:8080/*` dengan menghapus prefix `/api`.
 
-## 2. Struktur Direktori
+---
+
+## 3. Struktur Direktori
 
 ```text
 tera-print-file-sharing/
-├── main.go                 # Entry point backend Go (Fiber v3, listen di :3000)
-├── go.mod                  # Definisi module & dependency Go
-├── go.sum                  # Checksum dependency Go
-├── README.md               # README utama repositori
-├── .vscode/                # Konfigurasi editor (oxc formatter & auto-fix on save)
-└── tera-print/             # Aplikasi frontend Vue 3 + TypeScript
-    ├── index.html          # Entry HTML Vite
-    ├── package.json        # Script & dependency frontend (Node ^22.18.0 || >=24.12.0)
-    ├── vite.config.ts      # Konfigurasi Vite (alias '@' -> './src')
-    ├── vitest.config.ts    # Konfigurasi unit test Vitest (environment jsdom)
-    ├── playwright.config.ts# Konfigurasi E2E test Playwright (dev :5173 / preview :4173)
-    ├── eslint.config.ts    # Konfigurasi ESLint (Vue, TS, Vitest, Playwright, Oxlint)
-    ├── .oxlintrc.json      # Konfigurasi Oxlint
-    ├── .oxfmtrc.json       # Konfigurasi Oxfmt (semi: false, singleQuote: true)
-    ├── e2e/                # Pengujian End-to-End (Playwright)
+├── AGENTS.md                       # Panduan utama AI agent (file ini)
+├── PLAN.md                         # Rencana implementasi (dibuat sebelum eksekusi kode)
+├── main.go                         # Entry point backend Go (Fiber v3, listen di :8080)
+├── go.mod                          # Definisi module & dependency Go
+├── go.sum                          # Checksum dependency Go
+├── README.md                       # README utama repositori
+├── .vscode/                        # Konfigurasi editor (oxc formatter & auto-fix on save)
+├── .agents/                        # Konfigurasi kustomisasi AI agent
+│   ├── rules/                      # Aturan wajib (PLAN.md & auto-commit, FE MVC, BE SOLID, alias @/, UI)
+│   ├── skills/                     # Skill modular (go-fiber-backend, vue-frontend-feature, dll.)
+│   └── workflows/
+│       ├── create-plan.md          # Workflow pembuatan PLAN.md (tanpa edit kode & tanpa auto-commit)
+│       └── development.md          # Rencana flow kerja & tahapan pengerjaan proyek
+└── tera-print/                     # Aplikasi frontend Vue 3 + TypeScript (package Go: web)
+    ├── embed.go                    # //go:embed all:dist -> var Dist embed.FS (package web)
+    ├── dist/                       # Hasil build Vite (dibutuhkan saat build Go)
+    ├── index.html                  # Entry HTML Vite (mendeklarasikan color-scheme light dark)
+    ├── package.json                # Script & dependency frontend (Node ^22.18.0 || >=24.12.0)
+    ├── vite.config.ts              # Konfigurasi Vite, Tailwind v4, proxy /api -> :8080, alias '@'
+    ├── vitest.config.ts            # Konfigurasi unit test Vitest (environment jsdom)
+    ├── playwright.config.ts        # Konfigurasi E2E test Playwright (dev :5173 / preview :4173)
+    ├── eslint.config.ts            # Konfigurasi ESLint + aturan wajib import alias '@/'
+    ├── .oxlintrc.json              # Konfigurasi Oxlint
+    ├── .oxfmtrc.json               # Konfigurasi Oxfmt (semi: false, singleQuote: true)
+    ├── e2e/                        # Pengujian End-to-End (Playwright)
     └── src/
-        ├── main.ts         # Inisialisasi Vue app, Pinia, dan Vue Router
-        ├── App.vue         # Komponen root
-        ├── router/         # Konfigurasi Vue Router (createWebHistory)
-        ├── stores/         # Store Pinia
-        └── __tests__/      # Unit test Vitest
+        ├── main.ts                 # Inisialisasi Vue app, Pinia, Vue Router, dan '@/style.css'
+        ├── style.css               # Tailwind CSS v4, palet warna, dark mode, & hover cahaya tombol
+        ├── App.vue                 # Komponen root
+        ├── router/                 # Konfigurasi Vue Router (createWebHistory)
+        ├── stores/                 # Model: Store Pinia
+        ├── types/                  # Model: Definisi tipe/interface TypeScript
+        ├── controllers/            # Controller: Orkestrasi logika UI & aksi pengguna
+        ├── services/               # Controller/Data: Client API (/api/...) & upload streaming
+        ├── views/                  # View: Halaman aplikasi
+        ├── components/             # View: Komponen UI reusable
+        └── __tests__/              # Unit test Vitest
 ```
 
-## 3. Perintah Penting
+---
+
+## 4. Palet Warna & Standar UI Frontend
+
+- **Palet Warna Resmi** (diterapkan di `tera-print/src/style.css`):
+  - **Warna Utama (Primary / Accent)**: `#FFCB19`
+  - **Warna Kedua (Secondary / Gelap)**: `#211D1E`
+  - **Warna Ketiga (Putih 90% / Soft Off-White)**: `#E6E6E6` (`hsl(0 0% 90%)` — bukan putih murni `#FFFFFF`, sedikit redup tanpa menjadi gelap)
+- **Dukungan Dark Mode**:
+  - Mendukung mode terang dan gelap secara otomatis (`color-scheme: light dark`, `light-dark()`, fallback `@media (prefers-color-scheme: dark)`), serta `<meta name="color-scheme" content="light dark" />` di `tera-print/index.html`.
+- **Animasi Hover Tombol (Fade Cahaya Saja)**:
+  - Semua tombol memiliki animasi **fade cahaya saat hover** (`box-shadow` glow berbasis `#FFCB19` + transisi luminance) dari `tera-print/src/style.css`.
+  - **DILARANG** menambahkan animasi pergerakan posisi atau skala (`translate`, `scale`, perubahan `margin`/`padding`) saat tombol di-hover.
+
+---
+
+## 5. Perintah Penting
+
+### Build Lengkap (Frontend `dist/` + Backend Go)
+
+1. Build frontend agar `tera-print/dist/` tersedia untuk `embed.go`:
+   - `cd tera-print && npm run build`
+2. Build atau jalankan backend Go dari root `/`:
+   - `go build ./...`
+   - `go run .` (berjalan di `http://localhost:8080`)
 
 ### Backend Go (jalankan dari root proyek `/`)
 
-- **Jalankan server development**: `go run .` (berjalan di `http://localhost:3000`)
+- **Jalankan server**: `go run .` (pastikan `tera-print/dist/` sudah pernah di-build)
 - **Build binary**: `go build ./...`
 - **Jalankan unit test Go**: `go test ./...`
 - **Rapikan dependency**: `go mod tidy`
@@ -55,47 +137,71 @@ tera-print-file-sharing/
 - **Preview hasil build**: `npm run preview` (port `4173`)
 - **Linting (Oxlint + ESLint)**: `npm run lint`
 - **Format kode `src/`**: `npm run format` (`oxfmt src/`)
-- **Unit test (Vitest)**: `npm run test:unit` (untuk run sekali tanpa watch: `npx vitest run`)
+- **Unit test (Vitest)**: `npm run test:unit` (sekali jalan tanpa watch: `npx vitest run`)
 - **E2E test (Playwright)**: `npm run test:e2e`
 
-## 4. Konvensi & Aturan Pengembangan
+---
+
+## 6. Konvensi & Aturan Pengembangan
 
 ### Umum & Komunikasi
 
 - Berkomunikasi dengan pengguna menggunakan **Bahasa Indonesia** yang jelas dan ringkas.
 - Selalu baca file terkait sebelum mengubah kode; jangan menebak isi file, path, atau API.
+- Ikuti alur pembuatan rencana di [.agents/workflows/create-plan.md](.agents/workflows/create-plan.md), alur pengembangan di [.agents/workflows/development.md](.agents/workflows/development.md), serta skill di `.agents/skills/`.
 - Pertahankan komentar dan docstring yang sudah ada jika tidak terkait langsung dengan perubahan.
-- Jangan memodifikasi isi `tera-print/node_modules/` atau direktori hasil build seperti `tera-print/dist/`.
+- Jangan memodifikasi isi `tera-print/node_modules/` atau mengedit isi `tera-print/dist/` secara manual.
 
-### Backend (Go + Fiber v3)
+### Backend (Go + Fiber v3 — S.O.L.I.D)
 
-- Proyek ini menggunakan **Fiber v3** (`github.com/gofiber/fiber/v3`). Perhatikan perubahan API v3, misalnya signature handler adalah `func(c fiber.Ctx) error` (bukan `*fiber.Ctx`).
+- Proyek ini menggunakan **Fiber v3** (`github.com/gofiber/fiber/v3`) dan listen di `:8080`. Signature handler adalah `func(c fiber.Ctx) error` (bukan `*fiber.Ctx`).
+- Terapkan prinsip **S.O.L.I.D** (`.agents/rules/backend-solid.md`): pisahkan `internal/config`, `internal/routes`, `internal/handler`, `internal/service`, dan `internal/storage`, gunakan interface kecil (ISP) dan dependency injection lewat constructor (DIP).
 - Tangani setiap `error` secara eksplisit.
-- Saat endpoint dan logika bisnis bertambah, pisahkan kode ke dalam package/file terstruktur (misalnya handler, service, routes, config) agar `main.go` tetap ringkas.
-- Jangan menaruh secret/kredensial secara hardcode di dalam kode.
+- Gunakan `web.Dist` dari `tera-print/embed.go` (`web "tera-print-file-sharing/tera-print"`) untuk menyajikan frontend build di Go.
+- Pastikan CORS terbuka penuh (`*`), tanpa database, tanpa login, dan upload file puluhan GB ditangani secara streaming/chunked tanpa timeout.
 
-### Frontend (Vue 3 + TypeScript)
+### Frontend (Vue 3 + TypeScript + Tailwind CSS v4 — MVC / MCV)
 
+- Terapkan arsitektur **MVC / MCV** (`.agents/rules/frontend-mvc.md`): pisahkan Model (`src/types/`, `src/stores/`), View (`src/views/`, `src/components/`), dan Controller (`src/controllers/` atau `src/composables/` + `src/services/`).
+- **WAJIB Import Alias `@/`**: Seluruh impor file internal di dalam `tera-print/src/` (termasuk test di `src/__tests__/`) **wajib** memakai alias `@/` (contoh: `import App from '@/App.vue'`, `import '@/style.css'`). Dilarang menggunakan path relatif (`./` atau `../`), sebagaimana diatur di `.agents/rules/frontend-import-alias.md` dan ditegakkan oleh ESLint.
 - Gunakan `<script setup lang="ts">` dengan Composition API dan TypeScript yang ketat.
-- Gunakan alias `@/` untuk mengimpor file di dalam `tera-print/src/`.
-- Ikuti aturan formatting di `tera-print/.oxfmtrc.json`:
-  - Tanpa titik koma (`semi: false`).
-  - Gunakan kutip tunggal (`singleQuote: true`).
+- Ikuti aturan formatting di `tera-print/.oxfmtrc.json`: tanpa titik koma (`semi: false`) dan kutip tunggal (`singleQuote: true`).
 - Gunakan `npm run type-check` (`vue-tsc --build`) untuk validasi tipe file `.vue`, bukan `tsc` standar.
-- Proyek ini memakai `typescript-native-bridge`; gunakan script npm di `tera-print/package.json` agar tooling berjalan konsisten.
+- Proyek ini memakai `typescript-native-bridge`; gunakan script npm di `tera-print/package.json`.
 
-## 5. Checklist Verifikasi Sebelum Selesai
+---
 
-Setelah melakukan perubahan kode, jalankan pemeriksaan yang relevan dan pastikan semuanya lulus:
+## 7. Aturan, Skills & Workflow (`.agents/`)
 
-1. **Jika mengubah kode Go**:
-   - `go build ./...`
-   - `go test ./...`
-2. **Jika mengubah kode Frontend (`tera-print/`)**:
+- **Rules (`.agents/rules/`)**:
+  - `plan-first-execution.md` — kewajiban membuat `PLAN.md`, menunggu perintah identik `kerjakan PLAN.md`, serta larangan auto-commit sebelum seluruh `PLAN.md` selesai.
+  - `frontend-mvc.md` — kewajiban arsitektur MVC / MCV pada frontend.
+  - `backend-solid.md` — kewajiban prinsip S.O.L.I.D pada backend Go.
+  - `frontend-import-alias.md` — kewajiban penggunaan import alias `@/` di frontend.
+  - `frontend-styling-ui.md` — standar Tailwind CSS v4, palet warna (`#FFCB19`, `#211D1E`, `#E6E6E6`), dark mode, dan animasi hover cahaya tombol.
+- **Skills (`.agents/skills/`)**:
+  - `go-fiber-backend` — pengembangan endpoint S.O.L.I.D, embed `tera-print/embed.go`, upload puluhan GB anti-timeout, CORS `*`, tanpa DB/login.
+  - `vue-frontend-feature` — pembuatan komponen/view/controller/model (MVC), palet warna, dan styling Vue 3.
+  - `fullstack-api-integration` — integrasi API `/api` (dev) & embed `web.Dist` (build) + upload file besar.
+  - `project-verify` — prosedur lengkap build FE (`dist/`) + build Go + lint + type-check + test.
+- **Workflows (`.agents/workflows/`)**:
+  - `create-plan.md` — alur khusus pembuatan `PLAN.md` (tanpa edit kode project dan tanpa auto-commit).
+  - `development.md` — alur pengerjaan lewat `PLAN.md` dan roadmap fase pengembangan proyek.
+
+---
+
+## 8. Checklist Verifikasi & Auto-Commit Sebelum Selesai
+
+Setelah mengeksekusi perubahan kode (hanya sesudah perintah `kerjakan PLAN.md`):
+
+1. **Frontend (`tera-print/`)**:
    - `npm run type-check`
    - `npm run lint`
-   - `npx vitest run` (atau `npm run test:unit`)
-
-## 6. Catatan Khusus Proyek
-
-- Integrasi antara backend Fiber (`:3000`) dan frontend Vite (`:5173`) — seperti proxy API di `vite.config.ts`, CORS, atau penyajian file statis `dist/` dari Go — belum dikonfigurasi. Konfirmasikan pendekatan yang diinginkan pengguna sebelum menambahkan konfigurasi arsitektur besar atau dependency baru.
+   - `npx oxfmt --check src/`
+   - `npx vitest run`
+   - `npm run build` (wajib dijalankan bila ada perubahan FE sebelum build Go karena `embed.go` membaca `tera-print/dist/`)
+2. **Backend Go (root `/`)**:
+   - `go build ./...`
+   - `go test ./...`
+3. **Auto-Commit Lokal (Hanya Setelah Semua Item `PLAN.md` Selesai & Verifikasi Lulus)**:
+   - Jalankan `git add` & `git commit` lokal hanya jika **seluruh** item di `PLAN.md` sudah selesai dan lolos semua cek di atas (jangan auto-commit saat menyusun `PLAN.md` atau merevisi `AGENTS.md`).
