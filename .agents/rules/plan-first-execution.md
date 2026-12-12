@@ -6,7 +6,7 @@ description: Aturan wajib membuat PLAN.md terlebih dahulu, eksekusi hanya dengan
 
 ## 1. Dilarang Edit Kode Project Secara Langsung
 
-- Saat pengguna meminta pembuatan fitur, modifikasi logika, perbaikan bug, atau perubahan arsitektur pada kode aplikasi (`main.go`, package Go, `tera-print/src/`, konfigurasi build/server), **DILARANG langsung mengedit file project**.
+- Saat pengguna meminta pembuatan fitur, modifikasi logika, perbaikan bug, atau perubahan arsitektur pada kode aplikasi (`main.go`, package Go, `web/src/`, konfigurasi build/server), **DILARANG langsung mengedit file project**.
 - Buat atau perbarui `PLAN.md` di root repositori mengikuti workflow [.agents/workflows/create-plan.md](../workflows/create-plan.md), lalu sampaikan ringkasannya kepada pengguna untuk ditinjau.
 
 ## 2. Syarat Mutlak Memulai Eksekusi

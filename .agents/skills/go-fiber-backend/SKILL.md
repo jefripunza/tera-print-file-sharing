@@ -27,15 +27,15 @@ Panduan praktis mengembangkan backend Go (`go 1.27.3`) dengan `github.com/gofibe
    - Hindari `c.Body()` / pembacaan seluruh payload ke slice byte di memori untuk file besar.
 5. **CORS Terbuka Penuh (Lokal)**:
    - Aktifkan middleware CORS Fiber v3 dengan mengizinkan semua origin (`*`) beserta method dan header yang dibutuhkan karena aplikasi berjalan di lingkungan lokal.
-6. **Embed Frontend `dist/` via `tera-print/embed.go`**:
-   - Import `web "tera-print-file-sharing/tera-print"` untuk mengakses `web.Dist` (`//go:embed all:dist` di `tera-print/embed.go`).
+6. **Embed Frontend `dist/` via `web/embed.go`**:
+   - Import `"tera-print-file-sharing/web"` untuk mengakses `web.Dist` (`//go:embed all:dist` di `web/embed.go`).
    - Sajikan aset statis dan SPA fallback dari `fs.Sub(web.Dist, "dist")` pada binary produksi tanpa mengganggu route API.
 7. **Keamanan Disk & Error Handling**:
    - Tangani setiap `error` secara eksplisit, sanitasi nama file (`filepath.Base`), dan cegah *path traversal*.
 
 ## Verifikasi
 
-Pastikan `tera-print/dist/` sudah tersedia (`cd tera-print && npm run build`), lalu jalankan dari root `/`:
+Pastikan `web/dist/` sudah tersedia (`cd web && npm run build`), lalu jalankan dari root `/`:
 
 ```sh
 go build ./...

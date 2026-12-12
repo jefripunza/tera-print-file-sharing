@@ -32,13 +32,13 @@ Dokumen ini menjadi panduan alur pengerjaan (*development workflow*) untuk memba
 3. **Eksekusi Backend (`Go + Fiber v3` — Wajib S.O.L.I.D)**:
    - Pisahkan `internal/config`, `internal/routes`, `internal/handler`, `internal/service`, dan `internal/storage` dengan interface kecil (ISP) dan dependency injection lewat constructor (DIP).
    - Pastikan streaming/chunked upload puluhan GB langsung ke disk dan tanpa timeout pemutus transfer.
-   - Pastikan endpoint API dan embed static `web.Dist` (`tera-print/embed.go`) selaras, CORS `*`, tanpa DB/login.
+   - Pastikan endpoint API dan embed static `web.Dist` (`web/embed.go`) selaras, CORS `*`, tanpa DB/login.
 4. **Eksekusi Frontend (`Vue 3 + TS + Tailwind v4` — Wajib MVC / MCV)**:
    - Pisahkan **Model** (`src/types/`, `src/stores/`), **Controller** (`src/controllers/` / `src/composables/` + `src/services/`), dan **View** (`src/views/`, `src/components/`).
-   - Wajib gunakan import alias `@/` untuk semua impor internal di `tera-print/src/`.
+   - Wajib gunakan import alias `@/` untuk semua impor internal di `web/src/`.
    - Pertahankan dukungan light/dark mode (`#FFCB19`, `#211D1E`, `#E6E6E6`) dan animasi hover fade cahaya pada tombol (tanpa bergerak).
 5. **Verifikasi Build Tunggal (`dist/` → Go Embed) & Auto-Commit**:
-   - Jalankan `npm run type-check`, `npm run lint`, `npx vitest run`, dan `npm run build` di `tera-print/`.
+   - Jalankan `npm run type-check`, `npm run lint`, `npx vitest run`, dan `npm run build` di `web/`.
    - Jalankan `go build ./...` dan `go test ./...` di root.
    - Setelah seluruh tugas di `PLAN.md` selesai dan lulus verifikasi, lakukan `git commit` lokal (jangan push kecuali diminta).
 
@@ -49,9 +49,9 @@ Dokumen ini menjadi panduan alur pengerjaan (*development workflow*) untuk memba
 ### Fase 0 — Fondasi Proyek (Status: Selesai)
 
 - [x] Inisialisasi backend Go (`go 1.27.3`) dengan Fiber v3 di `:8080` ([main.go](../../main.go)).
-- [x] Embed frontend via [tera-print/embed.go](../../tera-print/embed.go) (`package web`, `var Dist embed.FS`).
-- [x] Inisialisasi frontend Vue 3 + TypeScript + Pinia + Vue Router + Tailwind CSS v4 (`tera-print/`).
-- [x] Palet warna resmi (`#FFCB19`, `#211D1E`, `#E6E6E6` 90% white), dukungan dark mode (`color-scheme: light dark` & `light-dark()`), serta hover fade cahaya tombol ([tera-print/src/style.css](../../tera-print/src/style.css)).
+- [x] Embed frontend via [web/embed.go](../../web/embed.go) (`package web`, `var Dist embed.FS`).
+- [x] Inisialisasi frontend Vue 3 + TypeScript + Pinia + Vue Router + Tailwind CSS v4 (`web/`).
+- [x] Palet warna resmi (`#FFCB19`, `#211D1E`, `#E6E6E6` 90% white), dukungan dark mode (`color-scheme: light dark` & `light-dark()`), serta hover fade cahaya tombol ([web/src/style.css](../../web/src/style.css)).
 - [x] Aturan lengkap `.agents/rules/` (`plan-first-execution.md`, `frontend-mvc.md`, `backend-solid.md`, `frontend-import-alias.md`, `frontend-styling-ui.md`) serta workflow [create-plan.md](create-plan.md).
 
 ### Fase 1 — Backend Core File Sharing (`Go + Fiber v3` — S.O.L.I.D)
@@ -62,7 +62,7 @@ Dokumen ini menjadi panduan alur pengerjaan (*development workflow*) untuk memba
   - Streaming/chunked upload hingga **puluhan GB** tanpa buffering RAM dan tanpa timeout (`BodyLimit`, `StreamRequestBody`, timeout aman untuk transfer panjang).
   - Tanpa database & tanpa login: simpan metadata di memori/filesystem lokal.
 - [ ] **Embed & Penyajian Frontend (`web.Dist`)**:
-  - Sajikan `tera-print/dist/` dari `web.Dist` (`tera-print/embed.go`) lengkap dengan SPA fallback tanpa menabrak endpoint API.
+  - Sajikan `web/dist/` dari `web.Dist` (`web/embed.go`) lengkap dengan SPA fallback tanpa menabrak endpoint API.
 - [ ] **Endpoint utama file sharing**:
   - `GET /health` — status server & kapasitas/direktori storage.
   - Upload file (`POST` streaming atau chunked upload session: init/chunk/complete) — validasi nama file aman, tanpa *path traversal*.
@@ -83,16 +83,16 @@ Dokumen ini menjadi panduan alur pengerjaan (*development workflow*) untuk memba
   - Tampilkan share link lokal (mudah diakses perangkat lain di jaringan LAN/Wi-Fi yang sama) + tombol salin tautan.
 - [ ] **Halaman Unduh / Daftar File**:
   - Tampilkan metadata file (nama, ukuran, waktu) dan tombol unduh langsung.
-- [ ] **Unit test frontend**: uji Model, Controller, dan View utama di `tera-print/src/__tests__/` (wajib memakai alias `@/`).
+- [ ] **Unit test frontend**: uji Model, Controller, dan View utama di `web/src/__tests__/` (wajib memakai alias `@/`).
 
 ### Fase 3 — Integrasi Full-Stack & Verifikasi Single Binary
 
 - [ ] **Keselarasan rute dev & produksi**: pastikan panggilan API frontend bekerja baik saat dev (`:5173` proxy `/api` → `:8080`) maupun saat dijalankan langsung dari binary Go hasil `go build` (`:8080`).
 - [ ] **Uji skenario file besar & LAN lokal**: uji upload/download file besar tanpa putus koneksi/timeout dan akses lintas perangkat lokal (CORS `*`).
-- [ ] **Pengujian E2E Playwright** (`tera-print/e2e/`).
+- [ ] **Pengujian E2E Playwright** (`web/e2e/`).
 
 ### Fase 4 — Build Rilis Tunggal (Single Binary)
 
-- [ ] Build frontend: `cd tera-print && npm run build` (menghasilkan `tera-print/dist/`).
-- [ ] Build binary Go: `go build -o tera-print-server .` (otomatis membawa aset FE via `tera-print/embed.go`).
+- [ ] Build frontend: `cd web && npm run build` (menghasilkan `web/dist/`).
+- [ ] Build binary Go: `go build -o tera-print-server .` (otomatis membawa aset FE via `web/embed.go`).
 - [ ] Verifikasi seluruh test (`go test ./...`, `npm run type-check`, `npm run lint`, `npx vitest run`).

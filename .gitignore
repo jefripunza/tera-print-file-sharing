@@ -1,0 +1,11 @@
+# Hasil build sementara air & Go
+tmp/
+tera-print-server
+*.exe
+
+# Direktori penyimpanan upload lokal
+storage/
+
+# Log & sistem
+*.log
+.DS_Store

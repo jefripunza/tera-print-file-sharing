@@ -2,12 +2,12 @@
 name: vue-frontend-feature
 description: >-
   Gunakan skill ini saat membuat halaman, komponen Vue 3 (arsitektur MVC/MCV), store Pinia,
-  route, atau styling Tailwind CSS v4 (palet #FFCB19, #211D1E, putih 90%) di tera-print/.
+  route, atau styling Tailwind CSS v4 (palet #FFCB19, #211D1E, putih 90%) di web/.
 ---
 
 # Frontend Vue 3 + TypeScript + Tailwind CSS v4 (`tera-print`)
 
-Panduan pengembangan fitur frontend di direktori `tera-print/` (hanya dieksekusi setelah perintah persis `kerjakan PLAN.md`).
+Panduan pengembangan fitur frontend di direktori `web/` (hanya dieksekusi setelah perintah persis `kerjakan PLAN.md`).
 
 ## Aturan Utama
 
@@ -16,8 +16,8 @@ Panduan pengembangan fitur frontend di direktori `tera-print/` (hanya dieksekusi
    - **View** (`src/views/`, `src/components/`): render UI murni, tanpa fetch/logika bisnis berat langsung di `.vue`.
    - **Controller** (`src/controllers/` atau `src/composables/`, plus `src/services/`): orkestrasi event UI, validasi, pemanggilan API, dan pembaruan Model.
 2. **Wajib Import Alias `@/`**:
-   - Semua impor internal di `tera-print/src/` wajib diawali `@/` (mis. `@/components/...`, `@/controllers/...`, `@/stores/...`, `@/router`, `@/style.css`).
-   - Dilarang memakai `./` atau `../` di dalam `tera-print/src/` (dijaga oleh `.agents/rules/frontend-import-alias.md` dan ESLint).
+   - Semua impor internal di `web/src/` wajib diawali `@/` (mis. `@/components/...`, `@/controllers/...`, `@/stores/...`, `@/router`, `@/style.css`).
+   - Dilarang memakai `./` atau `../` di dalam `web/src/` (dijaga oleh `.agents/rules/frontend-import-alias.md` dan ESLint).
 3. **Gaya Kode Vue & TypeScript**:
    - Selalu gunakan `<script setup lang="ts">` dengan Composition API.
    - Ikuti format `.oxfmtrc.json`: tanpa titik koma (`semi: false`) dan kutip tunggal (`singleQuote: true`).
@@ -33,7 +33,7 @@ Panduan pengembangan fitur frontend di direktori `tera-print/` (hanya dieksekusi
 
 ## Verifikasi
 
-Jalankan dari direktori `tera-print/` setelah setiap perubahan frontend:
+Jalankan dari direktori `web/` setelah setiap perubahan frontend:
 
 ```sh
 npm run type-check

@@ -1,10 +1,10 @@
 ---
-description: Aturan wajib arsitektur MVC (MCV) pada frontend Vue 3 di tera-print/src/.
+description: Aturan wajib arsitektur MVC (MCV) pada frontend Vue 3 di web/src/.
 ---
 
-# Wajib Arsitektur MVC (MCV) di Frontend (`tera-print/src/`)
+# Wajib Arsitektur MVC (MCV) di Frontend (`web/src/`)
 
-Seluruh fitur baru dan pengembangan kode di `tera-print/src/` **WAJIB** menerapkan pola arsitektur **MVC / MCV (Model–View–Controller)** dengan pemisahan tanggung jawab yang tegas dan tetap menggunakan import alias `@/`.
+Seluruh fitur baru dan pengembangan kode di `web/src/` **WAJIB** menerapkan pola arsitektur **MVC / MCV (Model–View–Controller)** dengan pemisahan tanggung jawab yang tegas dan tetap menggunakan import alias `@/`.
 
 ## Pembagian Layer
 

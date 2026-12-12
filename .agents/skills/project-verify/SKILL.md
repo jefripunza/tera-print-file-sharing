@@ -7,12 +7,12 @@ description: >-
 
 # Verifikasi Kualitas Proyek (`tera-print-file-sharing`)
 
-Jalankan checklist ini dengan urutan **Frontend dulu → baru Backend Go**, karena `tera-print/embed.go` membutuhkan direktori `tera-print/dist/`.
+Jalankan checklist ini dengan urutan **Frontend dulu → baru Backend Go**, karena `web/embed.go` membutuhkan direktori `web/dist/`.
 
-## 1. Verifikasi & Build Frontend (`tera-print/`)
+## 1. Verifikasi & Build Frontend (`web/`)
 
 ```sh
-cd tera-print
+cd web
 npm run type-check
 npm run lint
 npx oxfmt --check src/
@@ -30,7 +30,7 @@ go test ./...
 ## 3. Verifikasi End-to-End (opsional bila mengubah alur UI utama)
 
 ```sh
-cd tera-print
+cd web
 npm run test:e2e
 ```
 
@@ -40,5 +40,5 @@ npm run test:e2e
 - `npm run lint` (`oxlint` + `eslint`, termasuk `app/enforce-import-alias`) tanpa error.
 - `npx oxfmt --check src/` sesuai format.
 - `npx vitest run` seluruh unit test lulus tanpa skip.
-- `npm run build` menghasilkan `tera-print/dist/` terbaru.
-- `go build ./...` dan `go test ./...` keluar dengan kode `0` (berhasil meng-embed `tera-print/dist/`).
+- `npm run build` menghasilkan `web/dist/` terbaru.
+- `go build ./...` dan `go test ./...` keluar dengan kode `0` (berhasil meng-embed `web/dist/`).

@@ -27,7 +27,7 @@ Dokumen ini menjadi panduan utama bagi AI coding agent agar cepat memahami arsit
 - **Nama proyek**: `tera-print-file-sharing`
 - **Lingkup & Tujuan**: Aplikasi file sharing lokal dengan backend Go dan frontend Vue 3 yang dibundle ke dalam satu binary Go.
 - **Arsitektur Wajib**:
-  - **Frontend (`tera-print/src/`) WAJIB MVC / MCV (Model–View–Controller)** (`.agents/rules/frontend-mvc.md`):
+  - **Frontend (`web/src/`) WAJIB MVC / MCV (Model–View–Controller)** (`.agents/rules/frontend-mvc.md`):
     - **Model**: `src/types/` (tipe/entitas) dan `src/stores/` (state Pinia).
     - **View**: `src/views/` dan `src/components/` (komponen UI murni tanpa logika bisnis/fetch langsung).
     - **Controller**: `src/controllers/` (atau `src/composables/`) dan `src/services/` (orkestrasi aksi pengguna, validasi, panggilan API, serta pembaruan Model).
@@ -43,9 +43,9 @@ Dokumen ini menjadi panduan utama bagi AI coding agent agar cepat memahami arsit
   - Backend Go Fiber v3 harus menghindari buffering seluruh request body di RAM (gunakan streaming langsung ke disk / chunked upload, `StreamRequestBody`, `BodyLimit` yang memadai/tanpa batas ketat yang memutus file puluhan GB, serta `ReadTimeout` / `WriteTimeout` / `IdleTimeout` yang aman untuk transfer berdurasi lama).
   - Frontend harus mengirim file besar tanpa timeout request yang memutus proses upload puluhan GB.
 - **Embed Frontend `dist/` ke Binary Go**:
-  - Hasil build frontend (`tera-print/dist/`) di-embed langsung ke dalam binary Go melalui [tera-print/embed.go](tera-print/embed.go) (`package web`, `//go:embed all:dist`, `var Dist embed.FS`).
-  - Dari Go root, package tersebut diimpor sebagai `web "tera-print-file-sharing/tera-print"` untuk menyajikan aset frontend `web.Dist` bersama endpoint API.
-  - **Syarat build**: Sebelum menjalankan `go build ./...` atau `go run .`, direktori `tera-print/dist/` **wajib sudah terbentuk** (jalankan `npm run build` di `tera-print/` terlebih dahulu).
+  - Hasil build frontend (`web/dist/`) di-embed langsung ke dalam binary Go melalui [web/embed.go](web/embed.go) (`package web`, `//go:embed all:dist`, `var Dist embed.FS`).
+  - Dari Go root, package tersebut diimpor sebagai `"tera-print-file-sharing/web"` untuk menyajikan aset frontend `web.Dist` bersama endpoint API.
+  - **Syarat build**: Sebelum menjalankan `go build ./...` atau `go run .`, direktori `web/dist/` **wajib sudah terbentuk** (jalankan `npm run build` di `web/` terlebih dahulu).
 - **Integrasi Development**:
   - Backend Go Fiber v3 (`github.com/gofiber/fiber/v3`) berjalan di `:8080`.
   - Frontend Vite dev server (`:5173`) mem-proxy `/api/*` ke `http://localhost:8080/*` dengan menghapus prefix `/api`.
@@ -65,11 +65,12 @@ tera-print-file-sharing/
 ├── .vscode/                        # Konfigurasi editor (oxc formatter & auto-fix on save)
 ├── .agents/                        # Konfigurasi kustomisasi AI agent
 │   ├── rules/                      # Aturan wajib (PLAN.md & auto-commit, FE MVC, BE SOLID, alias @/, UI)
+│   ├── scripts/                    # Script helper untuk air hot-reload (cleanup port & build server)
 │   ├── skills/                     # Skill modular (go-fiber-backend, vue-frontend-feature, dll.)
 │   └── workflows/
 │       ├── create-plan.md          # Workflow pembuatan PLAN.md (tanpa edit kode & tanpa auto-commit)
 │       └── development.md          # Rencana flow kerja & tahapan pengerjaan proyek
-└── tera-print/                     # Aplikasi frontend Vue 3 + TypeScript (package Go: web)
+└── web/                     # Aplikasi frontend Vue 3 + TypeScript (package Go: web)
     ├── embed.go                    # //go:embed all:dist -> var Dist embed.FS (package web)
     ├── dist/                       # Hasil build Vite (dibutuhkan saat build Go)
     ├── index.html                  # Entry HTML Vite (mendeklarasikan color-scheme light dark)
@@ -99,14 +100,14 @@ tera-print-file-sharing/
 
 ## 4. Palet Warna & Standar UI Frontend
 
-- **Palet Warna Resmi** (diterapkan di `tera-print/src/style.css`):
+- **Palet Warna Resmi** (diterapkan di `web/src/style.css`):
   - **Warna Utama (Primary / Accent)**: `#FFCB19`
   - **Warna Kedua (Secondary / Gelap)**: `#211D1E`
   - **Warna Ketiga (Putih 90% / Soft Off-White)**: `#E6E6E6` (`hsl(0 0% 90%)` — bukan putih murni `#FFFFFF`, sedikit redup tanpa menjadi gelap)
 - **Dukungan Dark Mode**:
-  - Mendukung mode terang dan gelap secara otomatis (`color-scheme: light dark`, `light-dark()`, fallback `@media (prefers-color-scheme: dark)`), serta `<meta name="color-scheme" content="light dark" />` di `tera-print/index.html`.
+  - Mendukung mode terang dan gelap secara otomatis (`color-scheme: light dark`, `light-dark()`, fallback `@media (prefers-color-scheme: dark)`), serta `<meta name="color-scheme" content="light dark" />` di `web/index.html`.
 - **Animasi Hover Tombol (Fade Cahaya Saja)**:
-  - Semua tombol memiliki animasi **fade cahaya saat hover** (`box-shadow` glow berbasis `#FFCB19` + transisi luminance) dari `tera-print/src/style.css`.
+  - Semua tombol memiliki animasi **fade cahaya saat hover** (`box-shadow` glow berbasis `#FFCB19` + transisi luminance) dari `web/src/style.css`.
   - **DILARANG** menambahkan animasi pergerakan posisi atau skala (`translate`, `scale`, perubahan `margin`/`padding`) saat tombol di-hover.
 
 ---
@@ -115,20 +116,21 @@ tera-print-file-sharing/
 
 ### Build Lengkap (Frontend `dist/` + Backend Go)
 
-1. Build frontend agar `tera-print/dist/` tersedia untuk `embed.go`:
-   - `cd tera-print && npm run build`
+1. Build frontend agar `web/dist/` tersedia untuk `embed.go`:
+   - `cd web && npm run build`
 2. Build atau jalankan backend Go dari root `/`:
    - `go build ./...`
    - `go run .` (berjalan di `http://localhost:8080`)
 
 ### Backend Go (jalankan dari root proyek `/`)
 
-- **Jalankan server**: `go run .` (pastikan `tera-print/dist/` sudah pernah di-build)
+- **Jalankan server hot-reload (`air`)**: `air` (memakai `.air.toml` tanpa perlu diubah)
+- **Jalankan server**: `go run .` (pastikan `web/dist/` sudah pernah di-build)
 - **Build binary**: `go build ./...`
 - **Jalankan unit test Go**: `go test ./...`
 - **Rapikan dependency**: `go mod tidy`
 
-### Frontend Vue (jalankan dari direktori `tera-print/`)
+### Frontend Vue (jalankan dari direktori `web/`)
 
 - **Install dependency**: `npm install`
 - **Jalankan dev server**: `npm run dev` (berjalan di `http://localhost:5173`)
@@ -150,24 +152,24 @@ tera-print-file-sharing/
 - Selalu baca file terkait sebelum mengubah kode; jangan menebak isi file, path, atau API.
 - Ikuti alur pembuatan rencana di [.agents/workflows/create-plan.md](.agents/workflows/create-plan.md), alur pengembangan di [.agents/workflows/development.md](.agents/workflows/development.md), serta skill di `.agents/skills/`.
 - Pertahankan komentar dan docstring yang sudah ada jika tidak terkait langsung dengan perubahan.
-- Jangan memodifikasi isi `tera-print/node_modules/` atau mengedit isi `tera-print/dist/` secara manual.
+- Jangan memodifikasi isi `web/node_modules/` atau mengedit isi `web/dist/` secara manual.
 
 ### Backend (Go + Fiber v3 — S.O.L.I.D)
 
 - Proyek ini menggunakan **Fiber v3** (`github.com/gofiber/fiber/v3`) dan listen di `:8080`. Signature handler adalah `func(c fiber.Ctx) error` (bukan `*fiber.Ctx`).
 - Terapkan prinsip **S.O.L.I.D** (`.agents/rules/backend-solid.md`): pisahkan `internal/config`, `internal/routes`, `internal/handler`, `internal/service`, dan `internal/storage`, gunakan interface kecil (ISP) dan dependency injection lewat constructor (DIP).
 - Tangani setiap `error` secara eksplisit.
-- Gunakan `web.Dist` dari `tera-print/embed.go` (`web "tera-print-file-sharing/tera-print"`) untuk menyajikan frontend build di Go.
+- Gunakan `web.Dist` dari `web/embed.go` (`"tera-print-file-sharing/web"`) untuk menyajikan frontend build di Go.
 - Pastikan CORS terbuka penuh (`*`), tanpa database, tanpa login, dan upload file puluhan GB ditangani secara streaming/chunked tanpa timeout.
 
 ### Frontend (Vue 3 + TypeScript + Tailwind CSS v4 — MVC / MCV)
 
 - Terapkan arsitektur **MVC / MCV** (`.agents/rules/frontend-mvc.md`): pisahkan Model (`src/types/`, `src/stores/`), View (`src/views/`, `src/components/`), dan Controller (`src/controllers/` atau `src/composables/` + `src/services/`).
-- **WAJIB Import Alias `@/`**: Seluruh impor file internal di dalam `tera-print/src/` (termasuk test di `src/__tests__/`) **wajib** memakai alias `@/` (contoh: `import App from '@/App.vue'`, `import '@/style.css'`). Dilarang menggunakan path relatif (`./` atau `../`), sebagaimana diatur di `.agents/rules/frontend-import-alias.md` dan ditegakkan oleh ESLint.
+- **WAJIB Import Alias `@/`**: Seluruh impor file internal di dalam `web/src/` (termasuk test di `src/__tests__/`) **wajib** memakai alias `@/` (contoh: `import App from '@/App.vue'`, `import '@/style.css'`). Dilarang menggunakan path relatif (`./` atau `../`), sebagaimana diatur di `.agents/rules/frontend-import-alias.md` dan ditegakkan oleh ESLint.
 - Gunakan `<script setup lang="ts">` dengan Composition API dan TypeScript yang ketat.
-- Ikuti aturan formatting di `tera-print/.oxfmtrc.json`: tanpa titik koma (`semi: false`) dan kutip tunggal (`singleQuote: true`).
+- Ikuti aturan formatting di `web/.oxfmtrc.json`: tanpa titik koma (`semi: false`) dan kutip tunggal (`singleQuote: true`).
 - Gunakan `npm run type-check` (`vue-tsc --build`) untuk validasi tipe file `.vue`, bukan `tsc` standar.
-- Proyek ini memakai `typescript-native-bridge`; gunakan script npm di `tera-print/package.json`.
+- Proyek ini memakai `typescript-native-bridge`; gunakan script npm di `web/package.json`.
 
 ---
 
@@ -180,7 +182,7 @@ tera-print-file-sharing/
   - `frontend-import-alias.md` — kewajiban penggunaan import alias `@/` di frontend.
   - `frontend-styling-ui.md` — standar Tailwind CSS v4, palet warna (`#FFCB19`, `#211D1E`, `#E6E6E6`), dark mode, dan animasi hover cahaya tombol.
 - **Skills (`.agents/skills/`)**:
-  - `go-fiber-backend` — pengembangan endpoint S.O.L.I.D, embed `tera-print/embed.go`, upload puluhan GB anti-timeout, CORS `*`, tanpa DB/login.
+  - `go-fiber-backend` — pengembangan endpoint S.O.L.I.D, embed `web/embed.go`, upload puluhan GB anti-timeout, CORS `*`, tanpa DB/login.
   - `vue-frontend-feature` — pembuatan komponen/view/controller/model (MVC), palet warna, dan styling Vue 3.
   - `fullstack-api-integration` — integrasi API `/api` (dev) & embed `web.Dist` (build) + upload file besar.
   - `project-verify` — prosedur lengkap build FE (`dist/`) + build Go + lint + type-check + test.
@@ -194,12 +196,12 @@ tera-print-file-sharing/
 
 Setelah mengeksekusi perubahan kode (hanya sesudah perintah `kerjakan PLAN.md`):
 
-1. **Frontend (`tera-print/`)**:
+1. **Frontend (`web/`)**:
    - `npm run type-check`
    - `npm run lint`
    - `npx oxfmt --check src/`
    - `npx vitest run`
-   - `npm run build` (wajib dijalankan bila ada perubahan FE sebelum build Go karena `embed.go` membaca `tera-print/dist/`)
+   - `npm run build` (wajib dijalankan bila ada perubahan FE sebelum build Go karena `embed.go` membaca `web/dist/`)
 2. **Backend Go (root `/`)**:
    - `go build ./...`
    - `go test ./...`

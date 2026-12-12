@@ -21,7 +21,7 @@ Gunakan workflow ini setiap kali pengguna meminta fitur baru, perbaikan bug, ref
    - **Tanpa database** dan **tanpa login/auth**.
    - **CORS `*`** terbuka penuh (khusus jaringan lokal).
    - **Upload puluhan GB & anti-timeout** (streaming/chunked langsung ke disk, tanpa buffering penuh di RAM).
-   - **Build single binary** dengan embed `tera-print/dist/` via `tera-print/embed.go`.
+   - **Build single binary** dengan embed `web/dist/` via `web/embed.go`.
 
 ## Langkah 2 — Rancang Arsitektur Sesuai MVC (FE) & S.O.L.I.D (BE)
 
@@ -30,7 +30,7 @@ Gunakan workflow ini setiap kali pengguna meminta fitur baru, perbaikan bug, ref
    - Tentukan interface kecil (ISP) dan dependency injection lewat constructor (DIP) agar mudah diuji dengan unit test.
 2. **Rancangan Frontend (`Vue 3 + TS`) — MVC / MCV**:
    - Petakan **Model** (`src/types/`, `src/stores/`), **View** (`src/views/`, `src/components/`), dan **Controller** (`src/controllers/` atau `src/composables/` + `src/services/`).
-   - Pastikan seluruh impor di `tera-print/src/` memakai `@/`.
+   - Pastikan seluruh impor di `web/src/` memakai `@/`.
 
 ## Langkah 3 — Tulis / Perbarui `PLAN.md` di Root Proyek
 
@@ -59,7 +59,7 @@ Susun `PLAN.md` dengan struktur yang jelas dan dapat dieksekusi:
 
 ## Langkah 4 — Larangan Keras Saat Membuat `PLAN.md`
 
-- **JANGAN mengedit file kode aplikasi** (`main.go`, `internal/`, `tera-print/src/`, dll.).
+- **JANGAN mengedit file kode aplikasi** (`main.go`, `internal/`, `web/src/`, dll.).
 - **JANGAN menjalankan `git commit` / auto-commit** saat membuat atau merevisi `PLAN.md`.
 
 ## Langkah 5 — Tunggu Persetujuan Eksplisit
