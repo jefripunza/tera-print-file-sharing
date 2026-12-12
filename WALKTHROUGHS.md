@@ -4,6 +4,25 @@ Dokumen ini mencatat seluruh fitur, perubahan arsitektur, file terkait, dan hasi
 
 ---
 
+## [2026-12-12] — Auto-Tag, Auto-Release GitHub pada Push `master`, & Nama `tera-print-<version>.exe`
+
+- **Ringkasan**: Memperbarui workflow GitHub Actions agar setiap push ke branch `master` otomatis menentukan/menaikkan tag versi semver (`v1.0.0`, `v1.0.1`, dst.), membangun `tera-print-<version>.exe` dengan port default `80`, serta langsung membuat Git Tag dan memublikasikan GitHub Release beserta catatan daftar commit.
+
+### 1. Perubahan & File Terkait
+
+- [.github/workflows/release-windows.yml](.github/workflows/release-windows.yml):
+  - Sinkronisasi tag remote (`git fetch --tags --force origin`), auto-bump versi dari tag `v*` terakhir (mulai `v1.0.0`, lalu patch bump otomatis atau `#minor`/`#major` via pesan commit).
+  - Menamai binary `.exe` menjadi `tera-print-<version>.exe` (beserta `.sha256`).
+  - Menghapus pembatas `if: startsWith(github.ref, 'refs/tags/')` dan memakai `gh release create ... --target "${GITHUB_SHA}"` agar GitHub Release langsung terbit pada setiap push `master` maupun tag `v*`.
+
+### 2. Verifikasi yang Lulus
+
+- Validasi sintaks YAML [.github/workflows/release-windows.yml](.github/workflows/release-windows.yml) (`YAML valid`).
+- **Frontend (`web/`)**: `npm run type-check`, `npm run lint`, `npx oxfmt --check src/`, `npx vitest run` (2 test lulus), dan `npm run build` lulus.
+- **Backend Go**: `go test -count=1 -v ./...` (seluruh package lulus) dan `go build ./...` lulus.
+
+---
+
 ## [2026-12-12] — Perbaikan `.gitignore` agar `internal/storage/` Ter-track Git
 
 - **Ringkasan**: Menjangkar pola folder `/tmp/`, `/dist-release/`, dan `/storage/` pada root di `.gitignore` agar `internal/storage/disk_storage.go` dan `internal/storage/disk_storage_test.go` tidak ter-ignore dan ikut ter-commit ke repositori untuk build GitHub Actions.

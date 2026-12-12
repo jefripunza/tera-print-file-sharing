@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Nama versi rilis manual (opsional, default nama branch/tag)'
+        description: 'Nama versi rilis manual (opsional, kosong = auto bump dari tag terakhir)'
         required: false
         default: ''
 
@@ -28,10 +28,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Enforce master branch only
+      - name: Enforce master branch only & sync tags
         shell: bash
         run: |
           set -euo pipefail
+          git fetch --tags --force origin
           git fetch --no-tags origin master:refs/remotes/origin/master
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${GITHUB_REF}" != "refs/heads/master" ]]; then
             echo "::error::Workflow manual hanya diizinkan pada branch master (ref saat ini: ${GITHUB_REF})."
@@ -69,7 +70,7 @@ jobs:
         shell: bash
         run: go test -count=1 -v ./...
 
-      - name: Build Windows .exe with version injection & generate commit changelog
+      - name: Resolve version tag, build tera-print-<version>.exe, & generate commit changelog
         id: build
         shell: bash
         env:
@@ -78,16 +79,55 @@ jobs:
           set -euo pipefail
 
           COMMIT="$(git rev-parse --short HEAD)"
-          VERSION="${GITHUB_REF_NAME}"
-          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && -n "${INPUT_TAG}" ]]; then
+          HEAD_SHA="$(git rev-parse HEAD)"
+          LATEST_TAG="$(git tag -l 'v*' --sort=-v:refname | head -n 1 || true)"
+
+          TARGET_REF="HEAD"
+          PREV_TAG=""
+
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+            TARGET_REF="refs/tags/${VERSION}"
+            PREV_TAG="$(git describe --tags --abbrev=0 "${TARGET_REF}^" 2>/dev/null || true)"
+          elif [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && -n "${INPUT_TAG}" ]]; then
             VERSION="${INPUT_TAG}"
-          elif [[ "${GITHUB_REF}" != refs/tags/* ]]; then
-            VERSION="master-${COMMIT}"
+            PREV_TAG="$(git tag -l 'v*' --sort=-v:refname | grep -Fxv "${VERSION}" | head -n 1 || true)"
+          else
+            if [[ -z "${LATEST_TAG}" ]]; then
+              VERSION="v1.0.0"
+            else
+              TAG_SHA="$(git rev-list -n 1 "${LATEST_TAG}")"
+              if [[ "${TAG_SHA}" == "${HEAD_SHA}" ]]; then
+                VERSION="${LATEST_TAG}"
+                PREV_TAG="$(git describe --tags --abbrev=0 "${LATEST_TAG}^" 2>/dev/null || true)"
+              else
+                PREV_TAG="${LATEST_TAG}"
+                if [[ "${LATEST_TAG}" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+                  MAJOR="${BASH_REMATCH[1]}"
+                  MINOR="${BASH_REMATCH[2]}"
+                  PATCH="${BASH_REMATCH[3]}"
+                  HEAD_MSG="$(git log -1 --pretty=%B)"
+                  if [[ "${HEAD_MSG}" == *"#major"* ]]; then
+                    MAJOR=$((MAJOR + 1))
+                    MINOR=0
+                    PATCH=0
+                  elif [[ "${HEAD_MSG}" == *"#minor"* ]]; then
+                    MINOR=$((MINOR + 1))
+                    PATCH=0
+                  else
+                    PATCH=$((PATCH + 1))
+                  fi
+                  VERSION="v${MAJOR}.${MINOR}.${PATCH}"
+                else
+                  VERSION="v1.0.0"
+                fi
+              fi
+            fi
           fi
 
           BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           SAFE_VERSION="${VERSION//\//-}"
-          EXE_NAME="tera-print-file-sharing-${SAFE_VERSION}-windows-amd64.exe"
+          EXE_NAME="tera-print-${SAFE_VERSION}.exe"
 
           mkdir -p dist-release
 
@@ -102,12 +142,6 @@ jobs:
           (cd dist-release && sha256sum "${EXE_NAME}" > "${EXE_NAME}.sha256")
           SHA256_VALUE="$(awk '{print $1}' "dist-release/${EXE_NAME}.sha256")"
 
-          TARGET_REF="HEAD"
-          if git rev-parse -q --verify "refs/tags/${VERSION}" >/dev/null; then
-            TARGET_REF="refs/tags/${VERSION}"
-          fi
-
-          PREV_TAG="$(git describe --tags --abbrev=0 "${TARGET_REF}^" 2>/dev/null || true)"
           if [[ -n "${PREV_TAG}" ]]; then
             RANGE_LABEL="${PREV_TAG}...${VERSION}"
             COMMITS="$(git log --no-merges --pretty=format:'- %s (`%h`) — %an' "${PREV_TAG}..${TARGET_REF}")"
@@ -153,8 +187,7 @@ jobs:
             dist-release/*.sha256
             dist-release/release-notes.md
 
-      - name: Publish GitHub Release for tag
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish GitHub Release & Tag
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -174,7 +207,7 @@ jobs:
             gh release create "${VERSION}" \
               "dist-release/${EXE_NAME}" \
               "dist-release/${EXE_NAME}.sha256" \
+              --target "${GITHUB_SHA}" \
               --title "Tera Print ${VERSION}" \
-              --notes-file dist-release/release-notes.md \
-              --verify-tag
+              --notes-file dist-release/release-notes.md
           fi
