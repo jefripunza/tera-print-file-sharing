@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import logoTera from '@/assets/logo-tera.svg'
 import DropZone from '@/components/DropZone.vue'
 import UploadItemList from '@/components/UploadItemList.vue'
 import { useUploadController } from '@/controllers/useUploadController'
@@ -21,7 +22,12 @@ const {
 <template>
   <main class="min-h-dvh bg-background px-4 py-10 text-foreground sm:px-6 sm:py-14">
     <div class="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <header class="space-y-2 text-center">
+      <header class="space-y-3 text-center">
+        <img
+          :src="logoTera"
+          alt="Logo Tera Print"
+          class="mx-auto h-16 w-16 rounded-2xl border border-border shadow-sm"
+        />
         <div
           class="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1 text-xs font-semibold text-foreground"
         >

@@ -14,6 +14,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"tera-print-file-sharing/internal/storage"
+	"tera-print-file-sharing/internal/version"
 )
 
 type stubUploadService struct {
@@ -45,7 +46,8 @@ func TestUploadHandlerHealthAndUpload(t *testing.T) {
 			UploadedAt:   time.Date(2026, 12, 25, 22, 4, 0, 0, time.Local),
 		},
 	}
-	h := NewUploadHandler(svc)
+	ver := version.Info{Version: "v1.0.0", Commit: "a880884", BuildDate: "2026-12-12T04:10:00Z"}
+	h := NewUploadHandler(svc, ver)
 
 	app := fiber.New(fiber.Config{
 		StreamRequestBody:            true,
@@ -62,6 +64,13 @@ func TestUploadHandlerHealthAndUpload(t *testing.T) {
 	}
 	if healthResp.StatusCode != http.StatusOK {
 		t.Fatalf("status health = %d, ingin 200", healthResp.StatusCode)
+	}
+	var healthBody map[string]string
+	if err := json.NewDecoder(healthResp.Body).Decode(&healthBody); err != nil {
+		t.Fatalf("decode health json gagal: %v", err)
+	}
+	if healthBody["version"] != "v1.0.0" || healthBody["commit"] != "a880884" {
+		t.Fatalf("payload health versi tidak sesuai: %+v", healthBody)
 	}
 
 	// Multipart upload
@@ -98,7 +107,7 @@ func TestUploadHandlerHealthAndUpload(t *testing.T) {
 }
 
 func TestUploadHandlerRejectsInvalidContentType(t *testing.T) {
-	h := NewUploadHandler(&stubUploadService{})
+	h := NewUploadHandler(&stubUploadService{}, version.Get())
 	app := fiber.New()
 	app.Post("/upload", h.Upload)
 

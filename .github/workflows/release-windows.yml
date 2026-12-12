@@ -1,0 +1,160 @@
+name: Release Windows (.exe)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Nama versi rilis manual (opsional, default nama branch/tag)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release-windows:
+    name: Build Windows .exe & Publish Tag Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository with full git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: 'web/package-lock.json'
+
+      - name: Install, verify, and build frontend (web/dist)
+        working-directory: web
+        shell: bash
+        run: |
+          npm ci
+          npm run type-check
+          npm run lint
+          npx oxfmt --check src/
+          npx vitest run
+          npm run build
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+
+      - name: Run Go unit tests on Windows
+        shell: bash
+        run: go test -count=1 -v ./...
+
+      - name: Build Windows .exe with version injection & generate commit changelog
+        id: build
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          VERSION="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && -n "${INPUT_TAG}" ]]; then
+            VERSION="${INPUT_TAG}"
+          fi
+
+          COMMIT="$(git rev-parse --short HEAD)"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          SAFE_VERSION="${VERSION//\//-}"
+          EXE_NAME="tera-print-file-sharing-${SAFE_VERSION}-windows-amd64.exe"
+
+          mkdir -p dist-release
+
+          GOOS=windows GOARCH=amd64 go build \
+            -trimpath \
+            -ldflags "-s -w -X 'tera-print-file-sharing/internal/version.Version=${VERSION}' -X 'tera-print-file-sharing/internal/version.Commit=${COMMIT}' -X 'tera-print-file-sharing/internal/version.BuildDate=${BUILD_DATE}'" \
+            -o "dist-release/${EXE_NAME}" .
+
+          # Verifikasi binary .exe yang baru dibangun berjalan & mencetak versi
+          "./dist-release/${EXE_NAME}" -version
+
+          (cd dist-release && sha256sum "${EXE_NAME}" > "${EXE_NAME}.sha256")
+          SHA256_VALUE="$(awk '{print $1}' "dist-release/${EXE_NAME}.sha256")"
+
+          TARGET_REF="HEAD"
+          if git rev-parse -q --verify "refs/tags/${VERSION}" >/dev/null; then
+            TARGET_REF="refs/tags/${VERSION}"
+          fi
+
+          PREV_TAG="$(git describe --tags --abbrev=0 "${TARGET_REF}^" 2>/dev/null || true)"
+          if [[ -n "${PREV_TAG}" ]]; then
+            RANGE_LABEL="${PREV_TAG}...${VERSION}"
+            COMMITS="$(git log --no-merges --pretty=format:'- %s (`%h`) — %an' "${PREV_TAG}..${TARGET_REF}")"
+            if [[ -z "${COMMITS}" ]]; then
+              COMMITS="$(git log --pretty=format:'- %s (`%h`) — %an' "${PREV_TAG}..${TARGET_REF}")"
+            fi
+          else
+            RANGE_LABEL="Initial release (${VERSION})"
+            COMMITS="$(git log --no-merges --pretty=format:'- %s (`%h`) — %an' "${TARGET_REF}")"
+            if [[ -z "${COMMITS}" ]]; then
+              COMMITS="$(git log --pretty=format:'- %s (`%h`) — %an' "${TARGET_REF}")"
+            fi
+          fi
+
+          if [[ -z "${COMMITS}" ]]; then
+            COMMITS="- Tidak ada commit baru pada rentang tag ini."
+          fi
+
+          {
+            echo "## Tera Print File Sharing ${VERSION} (Windows amd64)"
+            echo ""
+            echo "- **Versi**: \`${VERSION}\`"
+            echo "- **Commit**: \`${COMMIT}\`"
+            echo "- **Waktu Build (UTC)**: \`${BUILD_DATE}\`"
+            echo "- **Rentang Commit**: \`${RANGE_LABEL}\`"
+            echo "- **SHA256 (\`${EXE_NAME}\`)**: \`${SHA256_VALUE}\`"
+            echo ""
+            echo "### Daftar Commit pada Versi Ini"
+            echo ""
+            printf '%s\n' "${COMMITS}"
+          } > dist-release/release-notes.md
+
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "exe_name=${EXE_NAME}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe-${{ steps.build.outputs.version }}
+          path: |
+            dist-release/*.exe
+            dist-release/*.sha256
+            dist-release/release-notes.md
+
+      - name: Publish GitHub Release for tag
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          EXE_NAME: ${{ steps.build.outputs.exe_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "${VERSION}" >/dev/null 2>&1; then
+            gh release edit "${VERSION}" \
+              --title "Tera Print ${VERSION}" \
+              --notes-file dist-release/release-notes.md
+            gh release upload "${VERSION}" \
+              "dist-release/${EXE_NAME}" \
+              "dist-release/${EXE_NAME}.sha256" \
+              --clobber
+          else
+            gh release create "${VERSION}" \
+              "dist-release/${EXE_NAME}" \
+              "dist-release/${EXE_NAME}.sha256" \
+              --title "Tera Print ${VERSION}" \
+              --notes-file dist-release/release-notes.md \
+              --verify-tag
+          fi

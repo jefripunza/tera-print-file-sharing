@@ -1,6 +1,8 @@
 package main
 
 import (
+	"flag"
+	"fmt"
 	"io/fs"
 	"log"
 	"time"
@@ -12,10 +14,20 @@ import (
 	"tera-print-file-sharing/internal/routes"
 	"tera-print-file-sharing/internal/service"
 	"tera-print-file-sharing/internal/storage"
+	"tera-print-file-sharing/internal/version"
 	"tera-print-file-sharing/web"
 )
 
 func main() {
+	showVersion := flag.Bool("version", false, "tampilkan versi aplikasi")
+	flag.Parse()
+
+	ver := version.Get()
+	if *showVersion {
+		fmt.Println(ver.String())
+		return
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("gagal memuat konfigurasi: %v", err)
@@ -28,7 +40,7 @@ func main() {
 
 	diskStorage := storage.NewDiskStorage(cfg.StorageRoot, time.Now)
 	uploadSvc := service.NewUploadService(diskStorage)
-	uploadHandler := handler.NewUploadHandler(uploadSvc)
+	uploadHandler := handler.NewUploadHandler(uploadSvc, ver)
 
 	app := fiber.New(fiber.Config{
 		AppName:                      "tera-print-file-sharing",
@@ -42,6 +54,6 @@ func main() {
 
 	routes.Register(app, uploadHandler, distFS)
 
-	log.Printf("tera-print-file-sharing berjalan di %s (storage: %s)", cfg.ListenAddr, cfg.StorageRoot)
+	log.Printf("tera-print-file-sharing %s (commit: %s) berjalan di %s (storage: %s)", ver.Version, ver.Commit, cfg.ListenAddr, cfg.StorageRoot)
 	log.Fatal(app.Listen(cfg.ListenAddr))
 }

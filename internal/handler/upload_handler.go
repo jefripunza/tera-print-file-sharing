@@ -12,22 +12,27 @@ import (
 
 	"tera-print-file-sharing/internal/service"
 	"tera-print-file-sharing/internal/storage"
+	"tera-print-file-sharing/internal/version"
 )
 
 // UploadHandler menangani request HTTP untuk status server dan upload file streaming.
 type UploadHandler struct {
 	svc service.UploadService
+	ver version.Info
 }
 
-// NewUploadHandler membuat UploadHandler dengan dependency UploadService (DIP).
-func NewUploadHandler(svc service.UploadService) *UploadHandler {
-	return &UploadHandler{svc: svc}
+// NewUploadHandler membuat UploadHandler dengan dependency UploadService dan metadata versi (DIP).
+func NewUploadHandler(svc service.UploadService, ver version.Info) *UploadHandler {
+	return &UploadHandler{svc: svc, ver: ver}
 }
 
-// Health mengembalikan status kesehatan server backend.
+// Health mengembalikan status kesehatan server backend beserta metadata versi aplikasi.
 func (h *UploadHandler) Health(c fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
-		"status": "ok",
+		"status":    "ok",
+		"version":   h.ver.Version,
+		"commit":    h.ver.Commit,
+		"buildDate": h.ver.BuildDate,
 	})
 }
 

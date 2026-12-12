@@ -12,6 +12,7 @@ import (
 
 	"tera-print-file-sharing/internal/handler"
 	"tera-print-file-sharing/internal/storage"
+	"tera-print-file-sharing/internal/version"
 )
 
 type noopService struct{}
@@ -22,7 +23,7 @@ func (noopService) Upload(context.Context, string, io.Reader) (storage.SavedFile
 
 func TestRegisterCORSAndStaticAndAPIRoutes(t *testing.T) {
 	app := fiber.New()
-	h := handler.NewUploadHandler(noopService{})
+	h := handler.NewUploadHandler(noopService{}, version.Get())
 	mockFS := fstest.MapFS{
 		"index.html": {Data: []byte("<html><body>Uploader</body></html>")},
 	}

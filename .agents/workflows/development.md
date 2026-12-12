@@ -1,98 +1,83 @@
 ---
-description: Alur pengerjaan berbasis PLAN.md, arsitektur FE MVC & BE S.O.L.I.D, auto-commit pasca-selesai, dan roadmap pengembangan tera-print-file-sharing.
+description: Alur pengerjaan berbasis PLAN.md -> WALKTHROUGHS.md, arsitektur FE MVC & BE S.O.L.I.D, auto-commit pasca-selesai, dan roadmap pengembangan tera-print-file-sharing.
 ---
 
 # Alur Pengerjaan & Rencana Flow Kerja (`tera-print-file-sharing`)
 
-Dokumen ini menjadi panduan alur pengerjaan (*development workflow*) untuk membangun aplikasi `tera-print-file-sharing` secara bertahap hingga single-binary build.
+Dokumen ini menjadi panduan alur pengerjaan (*development workflow*) untuk membangun aplikasi `tera-print-file-sharing` secara bertahap hingga rilis produksi.
 
 ---
 
-## Aturan Eksekusi Wajib (`PLAN.md` Gate & Auto-Commit)
+## Aturan Eksekusi Wajib (`PLAN.md` → `WALKTHROUGHS.md` → Auto-Commit)
 
 1. **Tahap Perencanaan (Wajib — lihat [create-plan.md](create-plan.md))**:
    - Setiap permintaan fitur atau perubahan kode aplikasi **wajib dituangkan dulu ke `PLAN.md`** di root proyek.
-   - AI **dilarang** mengubah file kode project dan **dilarang auto-commit** saat menyusun/merevisi `PLAN.md` maupun `AGENTS.md`.
+   - AI **dilarang** mengubah file kode project dan **dilarang auto-commit** saat menyusun/merevisi `PLAN.md`, `WALKTHROUGHS.md`, maupun `AGENTS.md`.
 2. **Tahap Eksekusi (Hanya dengan Perintah Identik)**:
    - Pengerjaan ke kode project **hanya dimulai** bila pengguna mengirim perintah persis (100% identik, case-sensitive):
 
      `kerjakan PLAN.md`
 
-3. **Tahap Verifikasi & Auto-Commit (Setelah Semua Item `PLAN.md` Selesai)**:
+3. **Tahap Verifikasi, Pembaruan `WALKTHROUGHS.md`, & Auto-Commit**:
    - Jalankan verifikasi FE (`type-check`, `lint`, `oxfmt --check`, `vitest run`, `npm run build`) lalu Go (`go build ./...`, `go test ./...`).
-   - **Auto-commit hanya boleh dilakukan setelah seluruh item dalam `PLAN.md` selesai 100% dan semua verifikasi lulus.** Jangan auto-push kecuali diminta pengguna.
+   - Setelah **seluruh** item di `PLAN.md` selesai 100% dan seluruh verifikasi lulus:
+     1. Pindahkan/catat ringkasan pekerjaan yang sudah selesai + hasil verifikasi dari `PLAN.md` ke `WALKTHROUGHS.md` (`.agents/rules/walkthroughs-tracking.md`), lalu bersihkan item selesai di `PLAN.md`.
+     2. Baru lakukan **auto-commit lokal** (`git add` & `git commit`), tanpa `git push` kecuali diminta pengguna.
 
 ---
 
 ## SOP Harian Setiap Fitur
 
 1. **Baca Konteks & Aturan**:
-   - Periksa `AGENTS.md` dan seluruh rule di `.agents/rules/` (`plan-first-execution.md`, `frontend-mvc.md`, `backend-solid.md`, `frontend-import-alias.md`, `frontend-styling-ui.md`).
+   - Periksa `AGENTS.md`, `WALKTHROUGHS.md`, dan seluruh rule di `.agents/rules/` (`plan-first-execution.md`, `walkthroughs-tracking.md`, `frontend-mvc.md`, `backend-solid.md`, `frontend-import-alias.md`, `frontend-styling-ui.md`).
 2. **Susun `PLAN.md`** mengikuti [create-plan.md](create-plan.md) dan tunggu perintah persis `kerjakan PLAN.md`.
 3. **Eksekusi Backend (`Go + Fiber v3` — Wajib S.O.L.I.D)**:
    - Pisahkan `internal/config`, `internal/routes`, `internal/handler`, `internal/service`, dan `internal/storage` dengan interface kecil (ISP) dan dependency injection lewat constructor (DIP).
-   - Pastikan streaming/chunked upload puluhan GB langsung ke disk dan tanpa timeout pemutus transfer.
+   - Pastikan streaming upload puluhan GB langsung ke disk dan tanpa timeout pemutus transfer.
    - Pastikan endpoint API dan embed static `web.Dist` (`web/embed.go`) selaras, CORS `*`, tanpa DB/login.
 4. **Eksekusi Frontend (`Vue 3 + TS + Tailwind v4` — Wajib MVC / MCV)**:
    - Pisahkan **Model** (`src/types/`, `src/stores/`), **Controller** (`src/controllers/` / `src/composables/` + `src/services/`), dan **View** (`src/views/`, `src/components/`).
    - Wajib gunakan import alias `@/` untuk semua impor internal di `web/src/`.
    - Pertahankan dukungan light/dark mode (`#FFCB19`, `#211D1E`, `#E6E6E6`) dan animasi hover fade cahaya pada tombol (tanpa bergerak).
-5. **Verifikasi Build Tunggal (`dist/` → Go Embed) & Auto-Commit**:
-   - Jalankan `npm run type-check`, `npm run lint`, `npx vitest run`, dan `npm run build` di `web/`.
-   - Jalankan `go build ./...` dan `go test ./...` di root.
-   - Setelah seluruh tugas di `PLAN.md` selesai dan lulus verifikasi, lakukan `git commit` lokal (jangan push kecuali diminta).
+5. **Verifikasi, Catat di `WALKTHROUGHS.md`, & Auto-Commit**:
+   - Jalankan `npm run type-check`, `npm run lint`, `npx oxfmt --check src/`, `npx vitest run`, dan `npm run build` di `web/`.
+   - Jalankan `go build ./...` dan `go test -count=1 -v ./...` di root.
+   - Catat pekerjaan yang selesai dan hasil verifikasi ke `WALKTHROUGHS.md`, rapikan `PLAN.md`, lalu lakukan `git commit` lokal.
 
 ---
 
 ## Peta Jalan Pengerjaan (Roadmap Fase demi Fase)
 
-### Fase 0 — Fondasi Proyek (Status: Selesai)
+### Fase 0 — Fondasi Proyek (Status: Selesai — tercatat di `WALKTHROUGHS.md`)
 
 - [x] Inisialisasi backend Go (`go 1.27.3`) dengan Fiber v3 di `:8080` ([main.go](../../main.go)).
 - [x] Embed frontend via [web/embed.go](../../web/embed.go) (`package web`, `var Dist embed.FS`).
 - [x] Inisialisasi frontend Vue 3 + TypeScript + Pinia + Vue Router + Tailwind CSS v4 (`web/`).
 - [x] Palet warna resmi (`#FFCB19`, `#211D1E`, `#E6E6E6` 90% white), dukungan dark mode (`color-scheme: light dark` & `light-dark()`), serta hover fade cahaya tombol ([web/src/style.css](../../web/src/style.css)).
-- [x] Aturan lengkap `.agents/rules/` (`plan-first-execution.md`, `frontend-mvc.md`, `backend-solid.md`, `frontend-import-alias.md`, `frontend-styling-ui.md`) serta workflow [create-plan.md](create-plan.md).
+- [x] Aturan lengkap `.agents/rules/`, workflow [create-plan.md](create-plan.md), [development.md](development.md), serta [WALKTHROUGHS.md](../../WALKTHROUGHS.md).
+- [x] Penyesuaian script `air` hot-reload (`.agents/scripts/cleanup_air_port.sh` & `.agents/scripts/build_server.sh`) tanpa mengubah `.air.toml`.
 
-### Fase 1 — Backend Core File Sharing (`Go + Fiber v3` — S.O.L.I.D)
+### Fase 1 — Backend Core File Uploader (`Go + Fiber v3` — S.O.L.I.D, Status: Selesai — tercatat di `WALKTHROUGHS.md`)
 
-- [ ] **Modularisasi S.O.L.I.D**: pisahkan menjadi `internal/config`, `internal/routes`, `internal/handler`, `internal/service`, dan `internal/storage` (interface kecil + DI constructor).
-- [ ] **Konfigurasi Fiber v3 untuk lokal & file raksasa**:
-  - CORS dibuka penuh (`*`) untuk jaringan lokal.
-  - Streaming/chunked upload hingga **puluhan GB** tanpa buffering RAM dan tanpa timeout (`BodyLimit`, `StreamRequestBody`, timeout aman untuk transfer panjang).
-  - Tanpa database & tanpa login: simpan metadata di memori/filesystem lokal.
-- [ ] **Embed & Penyajian Frontend (`web.Dist`)**:
-  - Sajikan `web/dist/` dari `web.Dist` (`web/embed.go`) lengkap dengan SPA fallback tanpa menabrak endpoint API.
-- [ ] **Endpoint utama file sharing**:
-  - `GET /health` — status server & kapasitas/direktori storage.
-  - Upload file (`POST` streaming atau chunked upload session: init/chunk/complete) — validasi nama file aman, tanpa *path traversal*.
-  - Info & daftar file lokal sementara + download (`GET` dengan `Content-Disposition` dan streaming file besar).
-  - Hapus file / pembersihan otomatis (opsional sesuai kebutuhan).
-- [ ] **Unit test backend**: uji mock storage/service (LSP/DIP), upload/download streaming, sanitasi path, header CORS `*`, dan fallback static `web.Dist`.
+- [x] **Modularisasi S.O.L.I.D**: `internal/config`, `internal/routes`, `internal/handler`, `internal/service`, dan `internal/storage`.
+- [x] **Konfigurasi Fiber v3 lokal & file puluhan GB**: CORS `*`, streaming `multipart.NewReader` ke disk tanpa buffering penuh di RAM, `BodyLimit`, `StreamRequestBody`, `DisablePreParseMultipartForm`, timeout `0`, tanpa database & tanpa login.
+- [x] **Penyimpanan Terstruktur**: `storage/YYYY-MM-DD/HH:MM-<NamaAsli>` di samping executable (dengan guard Windows NTFS).
+- [x] **Embed & Penyajian Frontend (`web.Dist`)**: static asset + SPA fallback dari `web/embed.go`.
+- [x] **Unit test & integrasi backend**: `disk_storage_test.go`, `upload_handler_test.go`, `routes_test.go`, `main_test.go`.
 
-### Fase 2 — Frontend UI & Pengalaman Pengguna (`Vue 3 + Tailwind v4` — MVC / MCV)
+### Fase 2 — Frontend UI Uploader Satu Halaman (`Vue 3 + Tailwind v4` — MVC / MCV, Status: Selesai — tercatat di `WALKTHROUGHS.md`)
 
-- [ ] **Struktur MVC / MCV**:
-  - Model (`src/types/`, `src/stores/`), Controller (`src/controllers/` / `src/composables/` + `src/services/`), View (`src/views/`, `src/components/`).
-- [ ] **Layout & Branding**:
-  - Terapkan palet `#FFCB19`, `#211D1E`, dan `#E6E6E6` (putih 90%) dalam light & dark mode tanpa tombol login.
-  - Pastikan semua tombol mewarisi animasi fade cahaya hover tanpa pergerakan posisi.
-- [ ] **Halaman Upload / Berbagi File**:
-  - Drag-and-drop dan pemilih file ukuran besar (puluhan GB).
-  - Upload progresif (persentase, kecepatan/bytes terunggah, cancel/retry) tanpa timeout request.
-  - Tampilkan share link lokal (mudah diakses perangkat lain di jaringan LAN/Wi-Fi yang sama) + tombol salin tautan.
-- [ ] **Halaman Unduh / Daftar File**:
-  - Tampilkan metadata file (nama, ukuran, waktu) dan tombol unduh langsung.
-- [ ] **Unit test frontend**: uji Model, Controller, dan View utama di `web/src/__tests__/` (wajib memakai alias `@/`).
+- [x] **Struktur MVC / MCV**: Model (`src/types/`, `src/stores/`), Controller (`src/controllers/`, `src/services/`), View (`src/views/`, `src/components/`), seluruh impor memakai alias `@/`.
+- [x] **Single-Page Uploader (`UploadView.vue`)**: drag-and-drop dengan animasi aktif, tombol **Pilih File**, progress bar animatif + animasi angka persentase (`0%`–`100%`), serta dukungan light/dark mode.
+- [x] **Unit test frontend**: Vitest di [App.spec.ts](../../web/src/__tests__/App.spec.ts).
 
-### Fase 3 — Integrasi Full-Stack & Verifikasi Single Binary
+### Fase 3 — Version Control & Rilis Otomatis Windows `.exe` (Status: Selesai — tercatat di `WALKTHROUGHS.md`)
 
-- [ ] **Keselarasan rute dev & produksi**: pastikan panggilan API frontend bekerja baik saat dev (`:5173` proxy `/api` → `:8080`) maupun saat dijalankan langsung dari binary Go hasil `go build` (`:8080`).
-- [ ] **Uji skenario file besar & LAN lokal**: uji upload/download file besar tanpa putus koneksi/timeout dan akses lintas perangkat lokal (CORS `*`).
-- [ ] **Pengujian E2E Playwright** (`web/e2e/`).
+- [x] **Version control binary (`internal/version`)**: inject `Version`, `Commit`, dan `BuildDate` via `-ldflags`, ekspos flag `-version` dan field versi pada `/health` (`/api/health`).
+- [x] **GitHub Actions Windows Release (`.github/workflows/release-windows.yml`)**: build `web/dist/` + test + compile `.exe` di `windows-latest` saat tag `v*` di-push, serta publikasikan GitHub Release otomatis dengan catatan commit di versi tag tersebut.
+- [x] **Branding logo resmi**: pasang `logo-tera.svg` di header `UploadView.vue` dan favicon `web/index.html`.
 
-### Fase 4 — Build Rilis Tunggal (Single Binary)
+### Fase 4 — Pengujian Lintas Perangkat & Pemeliharaan Berkelanjutan
 
-- [ ] Build frontend: `cd web && npm run build` (menghasilkan `web/dist/`).
-- [ ] Build binary Go: `go build -o tera-print-server .` (otomatis membawa aset FE via `web/embed.go`).
-- [ ] Verifikasi seluruh test (`go test ./...`, `npm run type-check`, `npm run lint`, `npx vitest run`).
+- [ ] **Pengujian E2E Playwright** (`web/e2e/`) pada alur browser nyata.
+- [ ] **Uji lapangan jaringan lokal & file puluhan GB** di LAN/Wi-Fi serta rilis tag versi.

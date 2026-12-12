@@ -10,8 +10,9 @@ Gunakan workflow ini setiap kali pengguna meminta fitur baru, perbaikan bug, ref
 
 ## Langkah 1 — Pahami Permintaan & Batasan Proyek
 
-1. Baca `AGENTS.md` dan seluruh rule di `.agents/rules/`:
+1. Baca `AGENTS.md`, `WALKTHROUGHS.md`, dan seluruh rule di `.agents/rules/`:
    - `plan-first-execution.md`
+   - `walkthroughs-tracking.md` (pastikan hasil pekerjaan sebelumnya yang sudah selesai tidak menumpuk di `PLAN.md`, melainkan tercatat di `WALKTHROUGHS.md`)
    - `frontend-mvc.md` (FE wajib MVC / MCV)
    - `backend-solid.md` (BE wajib S.O.L.I.D)
    - `frontend-import-alias.md` (FE wajib import alias `@/`)

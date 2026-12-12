@@ -25,10 +25,11 @@ description: Aturan wajib membuat PLAN.md terlebih dahulu, eksekusi hanya dengan
   - Saat pengerjaan `PLAN.md` masih berlangsung (belum seluruh item selesai dan terverifikasi).
 - **Auto-commit (`git add` + `git commit` lokal) HANYA BOLEH dilakukan** setelah:
   1. Perintah `kerjakan PLAN.md` telah diberikan,
-  2. **Seluruh** tugas di dalam `PLAN.md` selesai 100%, **dan**
-  3. Seluruh checklist verifikasi (FE type-check, lint, unit test, build `dist/` + Go `build` & `test`) lulus tanpa error.
+  2. **Seluruh** tugas di dalam `PLAN.md` selesai 100%,
+  3. Seluruh checklist verifikasi (FE type-check, lint, unit test, build `dist/` + Go `build` & `test`) lulus tanpa error, **dan**
+  4. Item yang selesai di `PLAN.md` sudah dipindahkan/dicatat ke `WALKTHROUGHS.md` (lihat `walkthroughs-tracking.md`).
 - Gunakan pesan commit yang jelas dan ringkas (Conventional Commits berbahasa Inggris/Indonesia), serta **jangan melakukan `git push`** kecuali diminta eksplisit oleh pengguna.
 
 ## 4. Pengecualian Edit Dokumen
 
-- Revisi terhadap `PLAN.md` sendiri (sebelum eksekusi) atau revisi dokumen panduan AI (`AGENTS.md`, `.agents/`) yang diminta langsung oleh pengguna boleh langsung dilakukan sesuai instruksi pengguna (tanpa auto-commit).
+- Revisi terhadap `PLAN.md` sendiri (sebelum eksekusi), pembaruan `WALKTHROUGHS.md` saat diminta pengguna, atau revisi dokumen panduan AI (`AGENTS.md`, `.agents/`) yang diminta langsung oleh pengguna boleh langsung dilakukan sesuai instruksi pengguna (tanpa auto-commit).

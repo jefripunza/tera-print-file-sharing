@@ -16,9 +16,9 @@ Dokumen ini menjadi panduan utama bagi AI coding agent agar cepat memahami arsit
 >
 > - Jika pengguna menuliskan variasi lain (misalnya `kerjakan plan.md`, `lanjut kerjakan PLAN.md`, `eksekusi`, atau `ok`), **jangan langsung mengedit kode project** — konfirmasi kepada pengguna agar mengetik tepat `kerjakan PLAN.md`.
 > - **LARANGAN AUTO-COMMIT**:
->   - **DILARANG melakukan `git commit` (auto-commit)** saat sedang membuat/merevisi `PLAN.md`, saat sedang merevisi `AGENTS.md`/`.agents/`, atau saat tugas di `PLAN.md` masih berjalan.
->   - **Auto-commit hanya boleh dilakukan ketika seluruh item di `PLAN.md` sudah selesai 100% dikerjakan** dan seluruh verifikasi lulus (jangan `git push` kecuali diminta).
-> - Pengecualian edit tanpa `PLAN.md` hanya berlaku bila pengguna secara eksplisit meminta revisi dokumen panduan/perencanaan (`AGENTS.md`, `PLAN.md`, `.agents/`) atau tanya-jawab baca-saja (tetap tanpa auto-commit).
+>   - **DILARANG melakukan `git commit` (auto-commit)** saat sedang membuat/merevisi `PLAN.md`, saat sedang merevisi `AGENTS.md`/`WALKTHROUGHS.md`/`.agents/`, atau saat tugas di `PLAN.md` masih berjalan.
+>   - **Auto-commit hanya boleh dilakukan ketika seluruh item di `PLAN.md` sudah selesai 100% dikerjakan**, seluruh verifikasi lulus, **dan ringkasan hasil pekerjaan sudah dipindahkan/dicatat ke `WALKTHROUGHS.md`** (jangan `git push` kecuali diminta).
+> - Pengecualian edit tanpa `PLAN.md` hanya berlaku bila pengguna secara eksplisit meminta revisi dokumen panduan/perencanaan (`AGENTS.md`, `PLAN.md`, `WALKTHROUGHS.md`, `.agents/`) atau tanya-jawab baca-saja (tetap tanpa auto-commit).
 
 ---
 
@@ -57,7 +57,8 @@ Dokumen ini menjadi panduan utama bagi AI coding agent agar cepat memahami arsit
 ```text
 tera-print-file-sharing/
 ├── AGENTS.md                       # Panduan utama AI agent (file ini)
-├── PLAN.md                         # Rencana implementasi (dibuat sebelum eksekusi kode)
+├── PLAN.md                         # Rencana implementasi aktif (sebelum eksekusi kode)
+├── WALKTHROUGHS.md                 # Log pekerjaan PLAN.md yang sudah selesai & terverifikasi
 ├── main.go                         # Entry point backend Go (Fiber v3, listen di :8080)
 ├── go.mod                          # Definisi module & dependency Go
 ├── go.sum                          # Checksum dependency Go
@@ -126,9 +127,16 @@ tera-print-file-sharing/
 
 - **Jalankan server hot-reload (`air`)**: `air` (memakai `.air.toml` tanpa perlu diubah)
 - **Jalankan server**: `go run .` (pastikan `web/dist/` sudah pernah di-build)
+- **Cek versi binary**: `go run . -version` (atau `<binary>.exe -version`)
 - **Build binary**: `go build ./...`
 - **Jalankan unit test Go**: `go test ./...`
 - **Rapikan dependency**: `go mod tidy`
+
+### Rilis Binary Windows (`.exe`) via GitHub Actions Tag
+
+- Workflow [.github/workflows/release-windows.yml](.github/workflows/release-windows.yml) otomatis berjalan di `windows-latest` setiap kali tag versi `v*` di-push:
+  - `git tag v1.0.0 && git push origin v1.0.0`
+- Build menanamkan `Version`, `Commit`, dan `BuildDate` ke `internal/version` via `-ldflags`, mempublikasikan file `.exe` + `.sha256`, serta menyusun deskripsi rilis berisi daftar commit di versi tersebut.
 
 ### Frontend Vue (jalankan dari direktori `web/`)
 
@@ -177,6 +185,7 @@ tera-print-file-sharing/
 
 - **Rules (`.agents/rules/`)**:
   - `plan-first-execution.md` — kewajiban membuat `PLAN.md`, menunggu perintah identik `kerjakan PLAN.md`, serta larangan auto-commit sebelum seluruh `PLAN.md` selesai.
+  - `walkthroughs-tracking.md` — kewajiban memindahkan/mencatat item `PLAN.md` yang sudah selesai & terverifikasi ke `WALKTHROUGHS.md` sebelum auto-commit.
   - `frontend-mvc.md` — kewajiban arsitektur MVC / MCV pada frontend.
   - `backend-solid.md` — kewajiban prinsip S.O.L.I.D pada backend Go.
   - `frontend-import-alias.md` — kewajiban penggunaan import alias `@/` di frontend.
@@ -205,5 +214,6 @@ Setelah mengeksekusi perubahan kode (hanya sesudah perintah `kerjakan PLAN.md`):
 2. **Backend Go (root `/`)**:
    - `go build ./...`
    - `go test ./...`
-3. **Auto-Commit Lokal (Hanya Setelah Semua Item `PLAN.md` Selesai & Verifikasi Lulus)**:
-   - Jalankan `git add` & `git commit` lokal hanya jika **seluruh** item di `PLAN.md` sudah selesai dan lolos semua cek di atas (jangan auto-commit saat menyusun `PLAN.md` atau merevisi `AGENTS.md`).
+3. **Perbarui `WALKTHROUGHS.md` & Auto-Commit Lokal (Hanya Setelah Semua Item `PLAN.md` Selesai & Verifikasi Lulus)**:
+   - Pindahkan/catat pekerjaan yang sudah selesai beserta hasil verifikasinya ke `WALKTHROUGHS.md` (`.agents/rules/walkthroughs-tracking.md`) dan bersihkan item selesai di `PLAN.md`.
+   - Setelah itu baru jalankan `git add` & `git commit` lokal (jangan auto-commit saat menyusun `PLAN.md` atau merevisi `AGENTS.md`/`WALKTHROUGHS.md`).

@@ -27,6 +27,9 @@ describe('Uploader Satu Halaman (MVC)', () => {
       },
     })
 
+    const logo = wrapper.find('img[alt="Logo Tera Print"]')
+    expect(logo.exists()).toBe(true)
+    expect(logo.attributes('src')).toBeTruthy()
     expect(wrapper.text()).toContain('Unggah File Langsung')
     expect(wrapper.text()).toContain('Seret & lepas file ke sini')
     expect(wrapper.find('button').text()).toContain('Pilih File')

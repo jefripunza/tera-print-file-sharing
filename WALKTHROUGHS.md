@@ -1,0 +1,68 @@
+# WALKTHROUGHS — Catatan Pekerjaan Selesai (`tera-print-file-sharing`)
+
+Dokumen ini mencatat seluruh fitur, perubahan arsitektur, file terkait, dan hasil verifikasi dari `PLAN.md` yang sudah selesai dikerjakan.
+
+---
+
+## [2026-12-12] — GitHub Actions Release Windows `.exe`, Version Control, & Logo Tera Print
+
+- **Ringkasan**: Menambahkan mekanisme version control build-time (`-ldflags`), workflow GitHub Actions untuk build Windows `.exe` + rilis otomatis per tag lengkap dengan daftar commit, serta menyematkan logo resmi `logo-tera.svg` di frontend dan favicon.
+
+### 1. Version Control Binary & Runtime Exposure
+
+- [internal/version/version.go](internal/version/version.go) & [internal/version/version_test.go](internal/version/version_test.go): menyediakan `Version`, `Commit`, `BuildDate`, struct `Info`, `Get()`, dan `String()` dengan fallback aman.
+- [main.go](main.go): menambahkan flag CLI `-version` (menampilkan info versi lalu keluar bersih), logging versi saat startup, serta menyuntikkan `version.Info` ke `UploadHandler`.
+- [internal/handler/upload_handler.go](internal/handler/upload_handler.go) & [internal/handler/upload_handler_test.go](internal/handler/upload_handler_test.go): endpoint `GET /health` dan `GET /api/health` kini menyertakan `version`, `commit`, dan `buildDate`.
+
+### 2. GitHub Actions Build Windows `.exe` & Tag Release
+
+- [.github/workflows/release-windows.yml](.github/workflows/release-windows.yml):
+  - Berjalan di `windows-latest` saat push tag `v*` (atau `workflow_dispatch`), dengan `fetch-depth: 0` dan `permissions: contents: write`.
+  - Memverifikasi & membangun `web/dist/` (`npm ci`, `type-check`, `lint`, `oxfmt --check`, `vitest run`, `npm run build`), lalu menjalankan `go test -count=1 -v ./...` di Windows.
+  - Membangun `tera-print-file-sharing-<tag>-windows-amd64.exe` + `.sha256` dengan `-ldflags` version injection dan smoke-check `.exe -version`.
+  - Menyusun `release-notes.md` berisi daftar nama commit di versi tag tersebut (`git describe --tags --abbrev=0` + `git log`) dan memublikasikan GitHub Release via `gh release create` (atau update bila tag sudah ada).
+- [.gitignore](.gitignore): menambahkan `dist-release/`.
+- [AGENTS.md](AGENTS.md): mendokumentasikan perintah `-version` dan cara rilis tag `v*`.
+
+### 3. Penambahan Logo Tera Print
+
+- [web/src/views/UploadView.vue](web/src/views/UploadView.vue): menampilkan logo `@/assets/logo-tera.svg` (`alt="Logo Tera Print"`) di bagian header uploader.
+- [web/public/logo-tera.svg](web/public/logo-tera.svg) & [web/index.html](web/index.html): memasang logo sebagai favicon tab browser (`<link rel="icon" type="image/svg+xml" href="/logo-tera.svg" />`).
+- [web/src/__tests__/App.spec.ts](web/src/__tests__/App.spec.ts): memverifikasi elemen `img[alt="Logo Tera Print"]` terender dengan `src`.
+
+### 4. Verifikasi yang Lulus
+
+- **Frontend (`web/`)**: `npm run type-check`, `npm run lint`, `npx oxfmt --check src/`, `npx vitest run` (2 test lulus), dan `npm run build` lulus.
+- **Backend Go**: `go test -count=1 -v ./...` (seluruh test pada root, `handler`, `routes`, `storage`, dan `version` lulus), `go build ./...`, uji injeksi `-ldflags` + `-version`, cross-compile `GOOS=windows GOARCH=amd64 go build`, serta validasi YAML `.github/workflows/release-windows.yml` lulus.
+
+---
+
+## [2026-12-12] — Integrasi `air` Hot Reload, Uploader Satu Halaman, dan Penyimpanan Terstruktur
+
+- **Commit**: `a880884` (`feat: implement single-page file uploader, structured storage, and air hot reload`)
+- **Ringkasan**: Menyelesaikan integrasi hot-reload `air` tanpa mengubah `.air.toml`, membangun backend Go Fiber v3 berarsitektur S.O.L.I.D untuk upload streaming puluhan GB anti-timeout, serta membangun frontend Vue 3 satu halaman berarsitektur MVC/MCV dengan dukungan dark mode dan palet resmi proyek.
+
+### 1. Penyesuaian Hot Reload `air` (`.air.toml` Tetap Utuh)
+
+- [.agents/scripts/cleanup_air_port.sh](.agents/scripts/cleanup_air_port.sh): membersihkan proses yang masih `LISTEN` di port `${PORT:-8080}` saat `pre_cmd` dan `post_cmd`.
+- [.agents/scripts/build_server.sh](.agents/scripts/build_server.sh): memastikan `web/dist/index.html` tersedia untuk `web/embed.go` (hanya menjalankan `npm run build` di `web/` bila `dist/index.html` belum ada atau `AIR_BUILD_FE=1` agar tidak memicu loop watcher `.air.toml`), lalu membangun binary ke `./tmp/main`.
+- [.gitignore](.gitignore): mengabaikan `tmp/`, `storage/`, log, dan binary build lokal.
+
+### 2. Backend Go Fiber v3 (S.O.L.I.D) & Penyimpanan Terstruktur
+
+- [internal/config/config.go](internal/config/config.go): resolusi port (`:8080`), `BodyLimit` (`1 << 40` pada 64-bit), dan direktori `storage/` di sebelah executable yang dijalankan (fallback ke working directory saat `go run` / `air ./tmp/main`, atau override via `STORAGE_DIR`).
+- [internal/storage/disk_storage.go](internal/storage/disk_storage.go): implementasi `FileWriter` yang menulis stream (`4 MiB` buffer ke `.uploading-*` lalu atomic rename) dengan struktur `storage/YYYY-MM-DD/HH:MM-<NamaAsli>` (menjaga nama asli tanpa format ulang, mencegah *path traversal*, membersihkan file sementara saat gagal/batal, dan guard `15.04-` pada `windows` karena pembatasan NTFS terhadap `:`).
+- [internal/service/upload_service.go](internal/service/upload_service.go) & [internal/handler/upload_handler.go](internal/handler/upload_handler.go): dependency injection berbasis interface (`UploadService`, `FileWriter`) dan parsing streaming `multipart.NewReader` dari `c.Request().BodyStream()`.
+- [internal/routes/routes.go](internal/routes/routes.go) & [main.go](main.go): mengaktifkan CORS `*` penuh untuk lokal, tanpa database & tanpa login, `StreamRequestBody: true`, `DisablePreParseMultipartForm: true`, timeout `0`, rute `/health` & `/upload` (serta `/api/health`, `/api/upload`), dan penyajian aset frontend dari `web.Dist` (`web/embed.go`).
+
+### 3. Frontend Vue 3 Satu Halaman (MVC / MCV + `@/` + Palet Resmi)
+
+- **Model**: [web/src/types/upload.ts](web/src/types/upload.ts) dan [web/src/stores/uploadStore.ts](web/src/stores/uploadStore.ts) (menggantikan `counter.ts` template).
+- **Controller**: [web/src/services/uploadService.ts](web/src/services/uploadService.ts) (`XMLHttpRequest` dengan `xhr.timeout = 0`, `upload.onprogress`, `abort()`) dan [web/src/controllers/useUploadController.ts](web/src/controllers/useUploadController.ts).
+- **View**: [web/src/views/UploadView.vue](web/src/views/UploadView.vue), [web/src/components/DropZone.vue](web/src/components/DropZone.vue) (animasi aktif saat drag-and-drop + tombol **Pilih File**), [web/src/components/UploadItemList.vue](web/src/components/UploadItemList.vue), [web/src/components/UploadItemCard.vue](web/src/components/UploadItemCard.vue) (animasi angka persentase `0%`–`100%` & progress bar shimmer), serta rute tunggal `/` di [web/src/router/index.ts](web/src/router/index.ts).
+- **Konfigurasi Proxy & Gaya**: [web/vite.config.ts](web/vite.config.ts) (`timeout: 0`, `proxyTimeout: 0` pada `/api`) dan [web/src/style.css](web/src/style.css) (palet `#FFCB19`, `#211D1E`, `#E6E6E6` 90%, light/dark mode, hover fade cahaya tombol).
+
+### 4. Verifikasi yang Lulus
+
+- **Frontend (`web/`)**: `npm run type-check`, `npm run lint` (`oxlint` + `eslint`), `npx oxfmt --check src/`, `npx vitest run` (2 test di [web/src/__tests__/App.spec.ts](web/src/__tests__/App.spec.ts)), dan `npm run build` lulus.
+- **Backend Go**: `go build ./...` dan `go test -count=1 -v ./...` ([main_test.go](main_test.go), [disk_storage_test.go](internal/storage/disk_storage_test.go), [upload_handler_test.go](internal/handler/upload_handler_test.go), [routes_test.go](internal/routes/routes_test.go)) seluruhnya lulus; `git diff .air.toml` kosong.

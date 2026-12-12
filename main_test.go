@@ -19,6 +19,7 @@ import (
 	"tera-print-file-sharing/internal/routes"
 	"tera-print-file-sharing/internal/service"
 	"tera-print-file-sharing/internal/storage"
+	"tera-print-file-sharing/internal/version"
 	"tera-print-file-sharing/web"
 )
 
@@ -32,7 +33,7 @@ func TestFullStackEmbeddedDistAndStructuredUpload(t *testing.T) {
 	fixedNow := time.Date(2026, 12, 25, 22, 4, 0, 0, time.Local)
 	disk := storage.NewDiskStorage(storageRoot, func() time.Time { return fixedNow })
 	svc := service.NewUploadService(disk)
-	h := handler.NewUploadHandler(svc)
+	h := handler.NewUploadHandler(svc, version.Get())
 
 	app := fiber.New(fiber.Config{
 		BodyLimit:                    1 << 40,
