@@ -1,11 +1,11 @@
 # Hasil build sementara air & Go
-tmp/
-dist-release/
+/tmp/
+/dist-release/
 tera-print-server
 *.exe
 
 # Direktori penyimpanan upload lokal
-storage/
+/storage/
 
 # Log & sistem
 *.log

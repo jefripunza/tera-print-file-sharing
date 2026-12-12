@@ -4,6 +4,23 @@ Dokumen ini mencatat seluruh fitur, perubahan arsitektur, file terkait, dan hasi
 
 ---
 
+## [2026-12-12] — Perbaikan `.gitignore` agar `internal/storage/` Ter-track Git
+
+- **Ringkasan**: Menjangkar pola folder `/tmp/`, `/dist-release/`, dan `/storage/` pada root di `.gitignore` agar `internal/storage/disk_storage.go` dan `internal/storage/disk_storage_test.go` tidak ter-ignore dan ikut ter-commit ke repositori untuk build GitHub Actions.
+
+### 1. Perubahan & File Terkait
+
+- [.gitignore](.gitignore): mengubah `tmp/`, `dist-release/`, dan `storage/` menjadi `/tmp/`, `/dist-release/`, dan `/storage/`.
+- [internal/storage/disk_storage.go](internal/storage/disk_storage.go) & [internal/storage/disk_storage_test.go](internal/storage/disk_storage_test.go): ikut ter-track dan ter-commit ke Git.
+
+### 2. Verifikasi yang Lulus
+
+- `git status --ignored -s`: `internal/storage/` tidak lagi ignored, sementara `/storage/` dan `/tmp/` tetap ignored.
+- **Frontend (`web/`)**: `npm run type-check`, `npm run lint`, `npx oxfmt --check src/`, `npx vitest run` (2 test lulus), dan `npm run build` lulus.
+- **Backend Go**: `go test -count=1 -v ./...` (seluruh package lulus), `go build ./...`, serta cross-compile `GOOS=windows GOARCH=amd64 go build` lulus.
+
+---
+
 ## [2026-12-12] — Format Jam Seragam `HH.MM-` & Trigger Push `master` di GitHub Actions
 
 - **Ringkasan**: Menyeragamkan format prefix jam nama file hasil upload menjadi `HH.MM-` (mis. `11.24-...`) di seluruh OS agar aman di Windows NTFS dan seragam dengan macOS/Linux, serta memperbaiki trigger GitHub Actions agar berjalan otomatis saat `git push` ke branch `master`.
