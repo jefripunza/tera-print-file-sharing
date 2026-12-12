@@ -2,6 +2,8 @@ name: Release Windows (.exe)
 
 on:
   push:
+    branches:
+      - master
     tags:
       - 'v*'
   workflow_dispatch:
@@ -75,12 +77,14 @@ jobs:
         run: |
           set -euo pipefail
 
+          COMMIT="$(git rev-parse --short HEAD)"
           VERSION="${GITHUB_REF_NAME}"
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && -n "${INPUT_TAG}" ]]; then
             VERSION="${INPUT_TAG}"
+          elif [[ "${GITHUB_REF}" != refs/tags/* ]]; then
+            VERSION="master-${COMMIT}"
           fi
 
-          COMMIT="$(git rev-parse --short HEAD)"
           BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           SAFE_VERSION="${VERSION//\//-}"
           EXE_NAME="tera-print-file-sharing-${SAFE_VERSION}-windows-amd64.exe"

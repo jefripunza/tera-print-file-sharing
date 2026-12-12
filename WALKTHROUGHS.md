@@ -4,6 +4,26 @@ Dokumen ini mencatat seluruh fitur, perubahan arsitektur, file terkait, dan hasi
 
 ---
 
+## [2026-12-12] — Format Jam Seragam `HH.MM-` & Trigger Push `master` di GitHub Actions
+
+- **Ringkasan**: Menyeragamkan format prefix jam nama file hasil upload menjadi `HH.MM-` (mis. `11.24-...`) di seluruh OS agar aman di Windows NTFS dan seragam dengan macOS/Linux, serta memperbaiki trigger GitHub Actions agar berjalan otomatis saat `git push` ke branch `master`.
+
+### 1. Format Jam Seragam (`HH.MM-`)
+
+- [internal/storage/disk_storage.go](internal/storage/disk_storage.go): menyeragamkan `formatTimePrefix` menjadi `t.Format("15.04")` untuk seluruh OS (`storage/YYYY-MM-DD/HH.MM-<NamaAsli>`).
+- [internal/storage/disk_storage_test.go](internal/storage/disk_storage_test.go), [main_test.go](main_test.go), [internal/handler/upload_handler_test.go](internal/handler/upload_handler_test.go), dan [web/src/__tests__/App.spec.ts](web/src/__tests__/App.spec.ts): diperbarui untuk memverifikasi prefix `22.04-`.
+
+### 2. Perbaikan Trigger Push `master` di GitHub Actions
+
+- [.github/workflows/release-windows.yml](.github/workflows/release-windows.yml): menambahkan `branches: [master]` di bawah `on.push` (bersama `tags: ['v*']`) dan menamai versi build non-tag menjadi `master-<short-sha>` saat push ke `master` (sementara GitHub Release tetap dipublikasikan khusus saat tag `v*` di-push).
+
+### 3. Verifikasi yang Lulus
+
+- **Frontend (`web/`)**: `npm run type-check`, `npm run lint`, `npx oxfmt --check src/`, `npx vitest run` (2 test lulus), dan `npm run build` lulus.
+- **Backend Go & Workflow**: `go test -count=1 -v ./...` (seluruh package lulus), `go build ./...`, serta validasi YAML `.github/workflows/release-windows.yml` lulus (`YAML valid`).
+
+---
+
 ## [2026-12-12] — Log IP Lokal LAN, Port `80` di GitHub Actions, & Pembatasan Branch `master`
 
 - **Ringkasan**: Menambahkan informasi URL IP lokal jaringan (LAN) di bawah banner startup Fiber, menjadikan default port `80` saat build `.exe` di GitHub Actions (sementara dev tetap `:8080`), dan membatasi workflow rilis Windows agar hanya berjalan pada branch `master`.

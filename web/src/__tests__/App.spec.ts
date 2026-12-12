@@ -41,9 +41,9 @@ describe('Uploader Satu Halaman (MVC)', () => {
       callbacks?.onProgress?.(50, 100)
       return {
         promise: Promise.resolve({
-          fileName: `22:04-${file.name}`,
+          fileName: `22.04-${file.name}`,
           originalName: file.name,
-          relativePath: `storage/2026-12-25/22:04-${file.name}`,
+          relativePath: `storage/2026-12-25/22.04-${file.name}`,
           size: 100,
           uploadedAt: '2026-12-25T22:04:00+07:00',
         }),
@@ -74,6 +74,6 @@ describe('Uploader Satu Halaman (MVC)', () => {
     expect(store.items[0]?.progress).toBe(100)
     expect(wrapper.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('100')
     expect(wrapper.text()).toContain('100%')
-    expect(wrapper.text()).toContain('storage/2026-12-25/22:04-Laporan Akhir.pdf')
+    expect(wrapper.text()).toContain('storage/2026-12-25/22.04-Laporan Akhir.pdf')
   })
 })
