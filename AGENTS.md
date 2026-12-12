@@ -134,9 +134,9 @@ tera-print-file-sharing/
 
 ### Rilis Binary Windows (`.exe`) via GitHub Actions Tag
 
-- Workflow [.github/workflows/release-windows.yml](.github/workflows/release-windows.yml) otomatis berjalan di `windows-latest` setiap kali tag versi `v*` di-push:
+- Workflow [.github/workflows/release-windows.yml](.github/workflows/release-windows.yml) **hanya dapat dijalankan dari branch `master`** di `windows-latest` setiap kali tag versi `v*` di-push:
   - `git tag v1.0.0 && git push origin v1.0.0`
-- Build menanamkan `Version`, `Commit`, dan `BuildDate` ke `internal/version` via `-ldflags`, mempublikasikan file `.exe` + `.sha256`, serta menyusun deskripsi rilis berisi daftar commit di versi tersebut.
+- Build menanamkan `DefaultPort=80` (ke `internal/config`, sehingga rilis `.exe` langsung berjalan di port `80` tanpa perlu mengetik port di browser) serta `Version`, `Commit`, dan `BuildDate` ke `internal/version` via `-ldflags`, mempublikasikan file `.exe` + `.sha256`, dan menyusun deskripsi rilis berisi daftar commit di versi tersebut.
 
 ### Frontend Vue (jalankan dari direktori `web/`)
 

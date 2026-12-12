@@ -8,11 +8,12 @@ import (
 	"strings"
 )
 
-const (
-	defaultPort = ":8080"
-	// 1 TiB batas aman agar upload puluhan GB lolos di Fiber v3 (nilai <= 0 jatuh ke default 4 MiB).
-	maxBodyLimit64Bit = 1 << 40
-)
+// DefaultPort adalah port default server yang dapat di-override saat build melalui -ldflags
+// (mis. -X tera-print-file-sharing/internal/config.DefaultPort=80 pada rilis Windows .exe).
+var DefaultPort = ":8080"
+
+// 1 TiB batas aman agar upload puluhan GB lolos di Fiber v3 (nilai <= 0 jatuh ke default 4 MiB).
+const maxBodyLimit64Bit = 1 << 40
 
 // Config menyimpan konfigurasi runtime aplikasi server file sharing.
 type Config struct {
@@ -23,11 +24,9 @@ type Config struct {
 
 // Load memuat konfigurasi dari environment dan lokasi executable saat dijalankan.
 func Load() (Config, error) {
-	port := strings.TrimSpace(os.Getenv("PORT"))
-	if port == "" {
-		port = defaultPort
-	} else if !strings.HasPrefix(port, ":") {
-		port = ":" + port
+	rawPort := strings.TrimSpace(os.Getenv("PORT"))
+	if rawPort == "" {
+		rawPort = DefaultPort
 	}
 
 	storageRoot, err := resolveStorageRoot()
@@ -36,10 +35,21 @@ func Load() (Config, error) {
 	}
 
 	return Config{
-		ListenAddr:  port,
+		ListenAddr:  normalizePort(rawPort),
 		StorageRoot: storageRoot,
 		BodyLimit:   resolveBodyLimit(),
 	}, nil
+}
+
+func normalizePort(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ":8080"
+	}
+	if strings.HasPrefix(trimmed, ":") {
+		return trimmed
+	}
+	return ":" + trimmed
 }
 
 func resolveBodyLimit() int {

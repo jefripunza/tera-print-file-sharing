@@ -11,6 +11,7 @@ import (
 
 	"tera-print-file-sharing/internal/config"
 	"tera-print-file-sharing/internal/handler"
+	"tera-print-file-sharing/internal/network"
 	"tera-print-file-sharing/internal/routes"
 	"tera-print-file-sharing/internal/service"
 	"tera-print-file-sharing/internal/storage"
@@ -52,8 +53,30 @@ func main() {
 		IdleTimeout:                  0,
 	})
 
+	app.Hooks().OnPostStartupMessage(func(_ *fiber.PostStartupMessageData) error {
+		printLocalAccessBanner(cfg, ver)
+		return nil
+	})
+
 	routes.Register(app, uploadHandler, distFS)
 
-	log.Printf("tera-print-file-sharing %s (commit: %s) berjalan di %s (storage: %s)", ver.Version, ver.Commit, cfg.ListenAddr, cfg.StorageRoot)
 	log.Fatal(app.Listen(cfg.ListenAddr))
+}
+
+func printLocalAccessBanner(cfg config.Config, ver version.Info) {
+	lanIPs := network.LocalIPv4Addresses()
+	if len(lanIPs) == 0 {
+		fmt.Printf("%-32s%s\n", "INFO Local Network (LAN):", "tidak terdeteksi (periksa koneksi Wi-Fi/LAN)")
+	} else {
+		for i, ip := range lanIPs {
+			label := "INFO Local Network (LAN):"
+			if i > 0 {
+				label = "INFO Local Network (LAN Alt):"
+			}
+			fmt.Printf("%-32s%s\n", label, network.FormatAccessURL(ip, cfg.ListenAddr))
+		}
+	}
+	fmt.Printf("%-32s%s (commit: %s)\n", "INFO Version:", ver.Version, ver.Commit)
+	fmt.Printf("%-32s%s\n", "INFO Storage directory:", cfg.StorageRoot)
+	fmt.Println("--------------------------------------------------")
 }

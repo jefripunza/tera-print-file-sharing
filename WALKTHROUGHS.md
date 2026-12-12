@@ -4,6 +4,30 @@ Dokumen ini mencatat seluruh fitur, perubahan arsitektur, file terkait, dan hasi
 
 ---
 
+## [2026-12-12] — Log IP Lokal LAN, Port `80` di GitHub Actions, & Pembatasan Branch `master`
+
+- **Ringkasan**: Menambahkan informasi URL IP lokal jaringan (LAN) di bawah banner startup Fiber, menjadikan default port `80` saat build `.exe` di GitHub Actions (sementara dev tetap `:8080`), dan membatasi workflow rilis Windows agar hanya berjalan pada branch `master`.
+
+### 1. Port Configurable & Deteksi IP Lokal (`Go + Fiber v3`)
+
+- [internal/config/config.go](internal/config/config.go) & [internal/config/config_test.go](internal/config/config_test.go): mengubah `defaultPort` menjadi variabel `DefaultPort = ":8080"` dengan normalisasi `normalizePort` agar dapat di-override via `-ldflags` (seperti `-X tera-print-file-sharing/internal/config.DefaultPort=80`) dan tetap menghormati env `PORT`.
+- [internal/network/local_ip.go](internal/network/local_ip.go) & [internal/network/local_ip_test.go](internal/network/local_ip_test.go): menambahkan `LocalIPv4Addresses()` (memprioritaskan IPv4 private LAN aktif, menyaring loopback dan link-local) serta `FormatAccessURL(ip, listenAddr)` (menghilangkan `:80` saat port `80`).
+- [main.go](main.go): mendaftarkan hook `app.Hooks().OnPostStartupMessage(...)` untuk mencetak URL LAN (`INFO Local Network (LAN)`), versi, dan direktori storage tepat di bawah banner startup Fiber.
+
+### 2. Pembatasan Branch `master` & Port `80` di GitHub Actions
+
+- [.github/workflows/release-windows.yml](.github/workflows/release-windows.yml):
+  - Membatasi `workflow_dispatch` khusus `refs/heads/master` dan memvalidasi tag `v*` via `git merge-base --is-ancestor "${GITHUB_SHA}" refs/remotes/origin/master` setelah checkout.
+  - Menyuntikkan `-X 'tera-print-file-sharing/internal/config.DefaultPort=80'` saat build `.exe` dan mencatat port default `80` di `release-notes.md`.
+- [AGENTS.md](AGENTS.md): mendokumentasikan pembatasan branch `master` dan default port `80` untuk build `.exe`.
+
+### 3. Verifikasi yang Lulus
+
+- **Frontend (`web/`)**: `npm run type-check`, `npm run lint`, `npx oxfmt --check src/`, `npx vitest run` (2 test lulus), dan `npm run build` lulus.
+- **Backend Go & Workflow**: `go test -count=1 -v ./...` (seluruh package `root`, `config`, `handler`, `network`, `routes`, `storage`, `version` lulus), `go build ./...`, uji build `-ldflags DefaultPort=80` beserta output banner `OnPostStartupMessage`, dan validasi YAML `.github/workflows/release-windows.yml` lulus.
+
+---
+
 ## [2026-12-12] — GitHub Actions Release Windows `.exe`, Version Control, & Logo Tera Print
 
 - **Ringkasan**: Menambahkan mekanisme version control build-time (`-ldflags`), workflow GitHub Actions untuk build Windows `.exe` + rilis otomatis per tag lengkap dengan daftar commit, serta menyematkan logo resmi `logo-tera.svg` di frontend dan favicon.
