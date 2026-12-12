@@ -85,8 +85,9 @@ const speedLabel = computed(() => formatSpeed(props.item.speedBytesPerSec))
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
           <span>{{ formatBytes(item.loadedBytes) }} / {{ formatBytes(item.size) }}</span>
           <span
-            v-if="speedLabel && item.status === 'uploading'"
-            class="font-medium text-foreground"
+            v-if="item.status === 'uploading' && displayedPercent < 100"
+            data-testid="upload-speed"
+            class="font-medium tabular-nums text-foreground"
           >
             {{ speedLabel }}
           </span>

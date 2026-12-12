@@ -60,15 +60,17 @@ func resolveBodyLimit() int {
 }
 
 func resolveStorageRoot() (string, error) {
-	if custom := strings.TrimSpace(os.Getenv("STORAGE_DIR")); custom != "" {
-		return filepath.Abs(filepath.Clean(custom))
+	for _, envKey := range []string{"CETAK_DIR", "STORAGE_DIR"} {
+		if custom := strings.TrimSpace(os.Getenv(envKey)); custom != "" {
+			return filepath.Abs(filepath.Clean(custom))
+		}
 	}
 
 	exePath, err := os.Executable()
 	if err == nil {
 		exeDir := filepath.Dir(exePath)
 		if !isDevTempExecutableDir(exeDir) {
-			return filepath.Join(exeDir, "storage"), nil
+			return filepath.Join(exeDir, "cetak"), nil
 		}
 	}
 
@@ -76,7 +78,7 @@ func resolveStorageRoot() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(wd, "storage"), nil
+	return filepath.Join(wd, "cetak"), nil
 }
 
 func isDevTempExecutableDir(dir string) bool {

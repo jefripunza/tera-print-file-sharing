@@ -42,7 +42,7 @@ func TestUploadHandlerHealthAndUpload(t *testing.T) {
 	svc := &stubUploadService{
 		saved: storage.SavedFile{
 			FileName:     "22.04-Dokumen Uji.pdf",
-			RelativePath: "storage/2026-12-25/22.04-Dokumen Uji.pdf",
+			RelativePath: "cetak/2026-12-25/22.04-Dokumen Uji.pdf",
 			UploadedAt:   time.Date(2026, 12, 25, 22, 4, 0, 0, time.Local),
 		},
 	}

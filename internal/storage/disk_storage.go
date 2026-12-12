@@ -30,7 +30,7 @@ type FileWriter interface {
 	SaveStream(ctx context.Context, originalName string, src io.Reader) (SavedFile, error)
 }
 
-// DiskStorage menyimpan file upload ke disk dengan struktur storage/YYYY-MM-DD/HH.MM-NamaAsli.
+// DiskStorage menyimpan file upload ke disk dengan struktur cetak/YYYY-MM-DD/HH.MM-NamaAsli.
 type DiskStorage struct {
 	rootDir string
 	now     func() time.Time
@@ -104,7 +104,7 @@ func (s *DiskStorage) SaveStream(ctx context.Context, originalName string, src i
 	return SavedFile{
 		FileName:     finalName,
 		OriginalName: cleanOriginal,
-		RelativePath: filepath.ToSlash(filepath.Join("storage", dateFolder, finalName)),
+		RelativePath: filepath.ToSlash(filepath.Join("cetak", dateFolder, finalName)),
 		FullPath:     finalPath,
 		Size:         written,
 		UploadedAt:   now,

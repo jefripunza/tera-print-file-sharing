@@ -79,8 +79,8 @@ func TestFullStackEmbeddedDistAndStructuredUpload(t *testing.T) {
 	if err := json.NewDecoder(uploadResp.Body).Decode(&saved); err != nil {
 		t.Fatalf("decode response gagal: %v", err)
 	}
-	if !strings.HasPrefix(saved.RelativePath, "storage/2026-12-25/22.04-") {
-		t.Fatalf("RelativePath = %q, ingin prefix storage/2026-12-25/22.04-", saved.RelativePath)
+	if !strings.HasPrefix(saved.RelativePath, "cetak/2026-12-25/22.04-") {
+		t.Fatalf("RelativePath = %q, ingin prefix cetak/2026-12-25/22.04-", saved.RelativePath)
 	}
 	if !strings.HasPrefix(saved.FileName, "22.04-") || !strings.Contains(saved.FileName, "Nama file Asli tanpa di format sama sekali.txt") {
 		t.Fatalf("FileName = %q tidak sesuai format 22.04-<NamaAsli>", saved.FileName)

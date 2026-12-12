@@ -4,6 +4,28 @@ Dokumen ini mencatat seluruh fitur, perubahan arsitektur, file terkait, dan hasi
 
 ---
 
+## [2026-12-12] — Folder Output `cetak/` & Perbaikan Glitch Teks Speed Upload
+
+- **Ringkasan**: Mengubah folder hasil upload default dari `storage/` menjadi `cetak/` (`cetak/YYYY-MM-DD/HH.MM-<NamaAsli>`), serta memperbaiki bug berkedip (*glitch*) pada teks kecepatan upload agar tampil stabil sepanjang upload dan baru disembunyikan saat mencapai `100%`.
+
+### 1. Perubahan Folder `storage` → `cetak`
+
+- [internal/config/config.go](internal/config/config.go) & [internal/config/config_test.go](internal/config/config_test.go): mengubah direktori default menjadi `cetak` (serta mendukung env `CETAK_DIR` dan fallback `STORAGE_DIR`).
+- [internal/storage/disk_storage.go](internal/storage/disk_storage.go): mengubah `RelativePath` menjadi `cetak/YYYY-MM-DD/HH.MM-<NamaAsli>`.
+- [.gitignore](.gitignore): menambahkan `/cetak/` agar hasil upload lokal tidak ikut ter-commit.
+
+### 2. Perbaikan Tampilan Speed Upload
+
+- [web/src/controllers/useUploadController.ts](web/src/controllers/useUploadController.ts): mempertahankan `currentSpeed` (dengan penghalusan EMA) saat `elapsedSec < 0.25` sehingga nilai speed tidak pernah ter-reset ke `0` di tengah transfer.
+- [web/src/utils/formatters.ts](web/src/utils/formatters.ts) & [web/src/components/UploadItemCard.vue](web/src/components/UploadItemCard.vue): `formatSpeed` selalu mengembalikan teks kecepatan valid dan `UploadItemCard` menampilkan `[data-testid="upload-speed"]` terus-menerus selama `status === 'uploading' && displayedPercent < 100`, lalu menyembunyikannya saat `100%` / selesai.
+
+### 3. Verifikasi yang Lulus
+
+- **Frontend (`web/`)**: `npm run type-check`, `npm run lint`, `npx oxfmt --check src/`, `npx vitest run` (3 test di [App.spec.ts](web/src/__tests__/App.spec.ts) lulus termasuk skenario stabilitas speed), dan `npm run build` lulus.
+- **Backend Go**: `go test -count=1 -v ./...` (seluruh package lulus termasuk `config_test.go`, `main_test.go`, `upload_handler_test.go`) dan `go build ./...` lulus.
+
+---
+
 ## [2026-12-12] — Auto-Tag, Auto-Release GitHub pada Push `master`, & Nama `tera-print-<version>.exe`
 
 - **Ringkasan**: Memperbarui workflow GitHub Actions agar setiap push ke branch `master` otomatis menentukan/menaikkan tag versi semver (`v1.0.0`, `v1.0.1`, dst.), membangun `tera-print-<version>.exe` dengan port default `80`, serta langsung membuat Git Tag dan memublikasikan GitHub Release beserta catatan daftar commit.

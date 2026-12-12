@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestLoadNormalizesDefaultPortAndEnvOverride(t *testing.T) {
 	origDefault := DefaultPort
@@ -9,6 +12,8 @@ func TestLoadNormalizesDefaultPortAndEnvOverride(t *testing.T) {
 	})
 
 	t.Setenv("PORT", "")
+	t.Setenv("CETAK_DIR", "")
+	t.Setenv("STORAGE_DIR", "")
 	DefaultPort = "80"
 	cfg, err := Load()
 	if err != nil {
@@ -16,6 +21,9 @@ func TestLoadNormalizesDefaultPortAndEnvOverride(t *testing.T) {
 	}
 	if cfg.ListenAddr != ":80" {
 		t.Fatalf("ListenAddr = %q, ingin ':80'", cfg.ListenAddr)
+	}
+	if filepath.Base(cfg.StorageRoot) != "cetak" {
+		t.Fatalf("StorageRoot base = %q, ingin 'cetak'", filepath.Base(cfg.StorageRoot))
 	}
 
 	DefaultPort = ":8080"

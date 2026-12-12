@@ -37,18 +37,21 @@ export function useUploadController() {
 
     let lastLoaded = 0
     let lastTimestamp = Date.now()
+    let currentSpeed = 0
 
     const handle = uploadFileStream(file, {
       onProgress: (loaded, total) => {
         const now = Date.now()
         const elapsedSec = (now - lastTimestamp) / 1000
-        let speed = 0
-        if (elapsedSec >= 0.2) {
-          speed = Math.max(0, (loaded - lastLoaded) / elapsedSec)
+        if (elapsedSec >= 0.25) {
+          const instantSpeed = Math.max(0, (loaded - lastLoaded) / elapsedSec)
+          currentSpeed = currentSpeed > 0 ? currentSpeed * 0.4 + instantSpeed * 0.6 : instantSpeed
           lastLoaded = loaded
           lastTimestamp = now
+        } else if (currentSpeed === 0 && loaded > 0) {
+          currentSpeed = Math.max(0, loaded / Math.max(elapsedSec, 0.05))
         }
-        store.updateProgress(id, loaded, total, speed)
+        store.updateProgress(id, loaded, total, currentSpeed)
       },
     })
 

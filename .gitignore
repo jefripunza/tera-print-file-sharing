@@ -5,6 +5,7 @@ tera-print-server
 *.exe
 
 # Direktori penyimpanan upload lokal
+/cetak/
 /storage/
 
 # Log & sistem
